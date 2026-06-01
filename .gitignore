@@ -1,0 +1,19 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+
+# Local keys, configs and caches
+runware.key
+cookies.txt
+cookies.json
+*.db
+*.db-shm
+*.db-wal
+*.jsonl
+edits/
+masks/
+raws/
+select/
