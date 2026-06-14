@@ -30,6 +30,16 @@ import time
 from pathlib import Path
 from typing import List, Optional
 
+# Bridge user-site / system-site so Pillow, fastmcp, and friends are visible
+# when this script runs under `uvx python ...` (the Qwen Studio configuration).
+# Must run before any third-party import.
+try:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from site_bridge import bridge_user_site
+    bridge_user_site()
+except Exception:
+    pass
+
 def _clean_path(value: str) -> Path:
     return Path(os.path.normpath(str(value))).expanduser()
 
@@ -325,9 +335,26 @@ def _render_worker(args: argparse.Namespace,
     tone_args = _tone_args_from_args(args)
     orton_args = _orton_args_from_args(args)
 
+    # Source dims for resize arithmetic. n_preview defaults to 1 MP; x_output
+    # defaults to source size. Both silently clamp to source dims if exceeded.
+    try:
+        import photoedit
+        source_dims = photoedit._identify_dims(intermediate)
+        png_resize = photoedit._resize_args_for_mp(
+            source_dims, getattr(args, "x_output_mp", None))
+        n_target = getattr(args, "n_preview_mp", None)
+        if n_target is None:
+            n_target = photoedit.DEFAULT_PREVIEW_MP
+        prev_resize = photoedit._resize_args_for_mp(source_dims, n_target)
+    except Exception:
+        source_dims = None
+        png_resize = []
+        prev_resize = []
+
     im_cmd = (
         base
         + [str(intermediate), "-colorspace", "sRGB", "-depth", im_depth]
+        + png_resize
         + tone_args
         + orton_args
         + [f"{png_prefix}{final_png}"]
@@ -357,9 +384,12 @@ def _render_worker(args: argparse.Namespace,
     post("preview", "active", "Writing JPEG preview…")
     # Build the preview from the already-rendered PNG.  This avoids running
     # the expensive Orton blur a second time on the full 61MP TIFF.
+    # Preview resize is computed from source dims, not the (possibly already
+    # downsized) PNG, so a small x_output does not constrain the preview.
     prev_cmd = (
         base
         + [str(final_png), "-colorspace", "sRGB", "-depth", "8"]
+        + prev_resize
         + ["-define", "jpeg:extent=2000kb", str(preview_jpg)]
     )
     try:
@@ -369,6 +399,38 @@ def _render_worker(args: argparse.Namespace,
         return
     post("preview", "done",
          f"JPEG preview ✓  — {preview_jpg.name}")
+
+    # ── Step 4b: post-preview proof image into select/ ────────────────────────
+    # The early write_xmp() in the dry-run stage already produced the SEQ
+    # marker (_backup.bak) in raws/, so SEQ semantics are preserved without
+    # any select/ write. Here we land an at-a-glance proof PNG next to the
+    # original preview JPG so the operator (FastStone / Explorer thumbnail)
+    # can see what edits were applied to that frame.
+    try:
+        import photoedit
+        import proof_image
+        select_dir = Path(args.preview_dir) if args.preview_dir else raw_path.parent
+        # Rebuild the same recipe the renderer used so the proof reflects
+        # the same parameter set.
+        parsed = photoedit.parse_edit_text(args.prompt)
+        cand_preview = select_dir / f"{stem}.jpg"
+        if not cand_preview.exists():
+            cand_preview = select_dir / f"{stem}.png"
+        pre_stats = (photoedit.identify_stats(cand_preview)
+                     if cand_preview.exists() else {})
+        recipe = photoedit.compile_params_to_recipe(
+            parsed.params, pre_stats, raw_path, parsed.raw_text)
+        recipe["unclamped_params"] = dict(parsed.raw_params)
+
+        proof_image.build_proof_image(
+            recipe=recipe,
+            source_select_jpg=cand_preview if cand_preview.exists() else None,
+            out_dir=select_dir,
+            stem=stem,
+            preview_for_histogram=preview_jpg if preview_jpg.exists() else None,
+        )
+    except Exception as e:
+        post("preview", "active", f"proof image skipped: {e}")
 
     # ── Cleanup intermediate ──────────────────────────────────────────────────
     try:
@@ -416,13 +478,36 @@ def _parse_orton_from_prompt(prompt: str) -> dict:
     }
 
 
+def _sigmoid_baked_in_pp3(pp3_path: str) -> bool:
+    """Read up to the first four lines of the PP3 looking for the
+    'sigmoid_baked=yes' marker the colour module writes when it has
+    consumed the IM sigmoid into the RT tone curve. Used to suppress
+    a second application of the same operator in ImageMagick."""
+    if not pp3_path:
+        return False
+    try:
+        with open(pp3_path, "r", encoding="utf-8", errors="replace") as fh:
+            for _ in range(4):
+                line = fh.readline()
+                if not line:
+                    return False
+                if "sigmoid_baked=yes" in line:
+                    return True
+                if not line.startswith("#"):
+                    return False
+    except OSError:
+        return False
+    return False
+
+
 def _tone_args_from_args(args: argparse.Namespace) -> List[str]:
     out: List[str] = []
     gamma = getattr(args, "im_gamma", None)
     if gamma is not None and abs(float(gamma) - 1.0) > 1e-6:
         out += ["-gamma", f"{float(gamma):.6g}"]
     sig = getattr(args, "im_sigmoid_contrast", None)
-    if sig is not None and abs(float(sig)) > 1e-6:
+    if (sig is not None and abs(float(sig)) > 1e-6
+            and not _sigmoid_baked_in_pp3(getattr(args, "pp3", ""))):
         op = "-sigmoidal-contrast" if float(sig) > 0 else "+sigmoidal-contrast"
         out += [op, f"{abs(float(sig)):.6g}x50%"]
     return out
@@ -852,6 +937,10 @@ def main() -> None:
     ap.add_argument("--im-sigmoid-contrast", dest="im_sigmoid_contrast", type=float, default=None)
     ap.add_argument("--8bit", "--eight-bit", dest="eight_bit", action="store_true",
                     help="use 8-bit TIFF intermediate and 8-bit PNG final")
+    ap.add_argument("--n-preview", dest="n_preview_mp", type=float, default=None,
+                    help="JPEG preview target megapixels (default 1.0; silent clamp to source)")
+    ap.add_argument("--x-output", dest="x_output_mp", type=float, default=None,
+                    help="Final PNG target megapixels (default source size; silent clamp to source)")
     ap.add_argument("--headless",    action="store_true",
                     help="skip Tkinter, print to stdout")
     args = ap.parse_args()

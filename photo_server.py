@@ -63,32 +63,19 @@ log = logging.getLogger("batonpass")
 
 
 def _add_compat_site_packages() -> None:
-    """
-    Make uvx-launched Python able to see packages installed for normal Python.
-
-    Some MCP clients only allow stdio commands through uvx. `uvx python` starts
-    an isolated cached interpreter, so user-site packages such as fastmcp may
-    not be on sys.path even when direct `python photo_server.py` works.
-    """
-    candidates: list[Path] = []
-
+    """Bridge user-site and system-Python site-packages into sys.path so
+    packages such as fastmcp and Pillow are visible when launched via
+    `uvx python photo_server.py`. The bridge logic is shared with the
+    runner and lives in site_bridge.py."""
     try:
-        candidates.append(Path(site.getusersitepackages()))
-    except Exception:
-        pass
-
-    appdata = os.environ.get("APPDATA")
-    if appdata:
-        version = f"Python{sys.version_info.major}{sys.version_info.minor}"
-        candidates.append(Path(appdata) / "Python" / version / "site-packages")
-
-    for candidate in candidates:
-        path = str(candidate)
-        if candidate.exists():
-            site.addsitedir(path)
-            pywin32_dlls = candidate / "pywin32_system32"
-            if pywin32_dlls.exists() and hasattr(os, "add_dll_directory"):
-                os.add_dll_directory(str(pywin32_dlls))
+        from site_bridge import bridge_user_site
+    except ImportError:
+        # site_bridge is a sibling file; fall through quietly so the
+        # original failure mode (no fastmcp) still surfaces with its own
+        # message.
+        return
+    for added in bridge_user_site():
+        log.info("site_bridge: added %s", added)
 
 
 _add_compat_site_packages()
@@ -318,6 +305,8 @@ def _spawn_runner(
     preview_path: Optional[str],
     compiled: Optional[Dict[str, Any]] = None,
     render_8bit: bool = False,
+    n_preview_mp: Optional[float] = None,
+    x_output_mp: Optional[float] = None,
 ) -> None:
     """
     Spawn batonpass_runner.py as a fully detached process with Tkinter UI.
@@ -342,6 +331,10 @@ def _spawn_runner(
         cmd += ["--preview", preview_path]
     if render_8bit:
         cmd += ["--8bit"]
+    if n_preview_mp is not None:
+        cmd += ["--n-preview", str(float(n_preview_mp))]
+    if x_output_mp is not None:
+        cmd += ["--x-output", str(float(x_output_mp))]
 
     # Pass compiled ImageMagick controls to the runner.  Do not make the
     # detached renderer re-parse prompt text; the server has already resolved
@@ -445,14 +438,33 @@ def process_photo(prompt: str) -> str:
         else:
             render_8bit = "disable"
 
+    # Operator-only size knobs. Hidden from the MCP-facing model; surfaced
+    # via documentation to specific operator profiles only.
+    n_preview_mp: Optional[float] = None
+    x_output_mp: Optional[float] = None
+    m_n = re.search(r"\bn_preview[:\s=_-]+([0-9]+(?:\.[0-9]+)?)\b", prompt, re.I)
+    if m_n:
+        try:
+            n_preview_mp = max(1.0, float(m_n.group(1)))
+        except ValueError:
+            pass
+    m_x = re.search(r"\bx_output[:\s=_-]+([0-9]+(?:\.[0-9]+)?)\b", prompt, re.I)
+    if m_x:
+        try:
+            x_output_mp = max(1.0, float(m_x.group(1)))
+        except ValueError:
+            pass
+
     # Clean the prompt string in correct order of specificity
     clean_prompt = prompt
-    for flag in [r"\bwb[:\s_-]+enable\b", r"\bwb[:\s_-]+disable\b", 
+    for flag in [r"\bwb[:\s_-]+enable\b", r"\bwb[:\s_-]+disable\b",
                  r"\bhistogram[:\s_-]+enable\b", r"\bhistogram[:\s_-]+disable\b", r"\bhistogram\b",
                  r"\boverwrite[:\s_-]+enable\b", r"\boverwrite[:\s_-]+disable\b", r"\boverwrite\b",
                  r"(?<!\w)(?:8[-_\s]*bit|eight[-_\s]*bit)[:\s_-]+enable\b",
                  r"(?<!\w)(?:8[-_\s]*bit|eight[-_\s]*bit)[:\s_-]+disable\b",
-                 r"(?<!\w)(?:8[-_\s]*bit|eight[-_\s]*bit)(?!\w)"]:
+                 r"(?<!\w)(?:8[-_\s]*bit|eight[-_\s]*bit)(?!\w)",
+                 r"\bn_preview[:\s=_-]+[0-9]+(?:\.[0-9]+)?\b",
+                 r"\bx_output[:\s=_-]+[0-9]+(?:\.[0-9]+)?\b"]:
         clean_prompt = re.sub(flag, "", clean_prompt, flags=re.I)
     clean_prompt = " ".join(clean_prompt.split()) # normalize spacing
 
@@ -503,7 +515,7 @@ def process_photo(prompt: str) -> str:
         "wavelet_fine": 0.0, "wavelet_coarse": 0.0,
         "wb_shot_temperature": None, "warmth": 0.0, "whites": 0.0,
         "saturation": 0.0, "vibrance": 0.0, "wb_kelvin_base": None,
-        "wb_shot_temperature": None, "green_tint": 0.0, "mag_tint": 0.0,
+        "green_tint": 0.0, "mag_tint": 0.0,
     }
 
     # If output files already exist and overwrite is not enabled, skip background render
@@ -545,8 +557,8 @@ def process_photo(prompt: str) -> str:
         if dry.get("histogram_match_confidence") is not None:
             res["histogram_match_confidence"] = dry["histogram_match_confidence"]
         _surface_xmp_result(res, dry)
-        if render_8bit == "enable":
-            res["render_depth"] = "8bit"
+        # render_depth / output size / overwrite are operator-only controls
+        # and are intentionally not surfaced to the MCP model.
 
         warnings = dry.get("params_compiled", {}).get("warnings", [])
         if warnings:
@@ -600,6 +612,8 @@ def process_photo(prompt: str) -> str:
             preview_path = preview_path,
             compiled     = dry.get("params_compiled", {}),
             render_8bit  = (render_8bit == "enable"),
+            n_preview_mp = n_preview_mp,
+            x_output_mp  = x_output_mp,
         )
     except Exception as e:
         log.error("Runner spawn failed: %s\n%s", e, traceback.format_exc())
@@ -638,8 +652,8 @@ def process_photo(prompt: str) -> str:
     if dry.get("histogram_match_confidence") is not None:
         res["histogram_match_confidence"] = dry["histogram_match_confidence"]
     _surface_xmp_result(res, dry)
-    if render_8bit == "enable":
-        res["render_depth"] = "8bit"
+    # render_depth / output size / overwrite are operator-only controls
+    # and are intentionally not surfaced to the MCP model.
 
     warnings = dry.get("params_compiled", {}).get("warnings", [])
     if warnings:

@@ -46,6 +46,11 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from site_bridge import bridge_user_site
+
+# Ensure uvx-launched Python can see user-site packages
+bridge_user_site()
+
 from mask_common import (
     DEFAULT_API_URL, DEFAULT_MODEL, EngineeredRaceCondition, base_dir_from,
     clean_path, count_launched_masks, image_to_data_uri, iso, mark_job,

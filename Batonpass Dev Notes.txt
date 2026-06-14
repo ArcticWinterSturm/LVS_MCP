@@ -1,0 +1,69 @@
+BATONPASS — WORKING NOTES FOR THE FOLK-DANCE RUN
+
+This is the running memory for editing the Ukrainian folk-dance frames through the photoedit engine. It is written for whoever picks up the next stretch of the sequence. Everything here was learned by firing real frames, reading the engine returns, and comparing against the operator's finished copy.jpg renders. It is not a theory of how the pipeline ought to behave; it is a record of how it actually behaves and what choices land closest to the operator's hand.
+
+The single most important discipline: this is a forward run. You edit a frame, you reason it out in chat first, you fire it, and you move to the next unedited frame. You never go back and re-fire a frame that is already done. When a later render or a fresh operator copy.jpg reveals that an earlier edit missed — too warm, red still leading where the operator went green, floor too dark — that learning steers the NEXT frame. It does not trigger a redo. A finished frame stays finished. The whole value of editing in sequence is that inference carries forward and the choices get better with each frame; going back to patch a done frame throws that away and stalls the run. Always onwards.
+
+
+HOW THE TWO TRACKS RELATE
+
+There are two outputs for any given raw. The first is the Batonpass render: the grammar you send compiles to a PP3, RawTherapee renders it, ImageMagick does the post, and a JPG lands in edits/output. The second is the operator's own edit — they open the raw in Photoshop or ACR, move sliders, and export a copy.jpg. That copy.jpg is the target. It is more reliable than the operator's XMP sidecar, because the XMP often shows only the tonal floor (crush the blacks, pull the highlights) while the copy.jpg shows the whole intent — the green/brightness balance, the cool-correction, where they let a color lead. When you have a fresh copy.jpg, read it and steer toward it. When you only have an XMP, treat it as the floor and infer the color from what you already know of the operator's hand on similar frames.
+
+Poll the raws folder for new XMPs and copy.jpg files every couple of frames. The mount lags on fresh renders — it will frequently serve you a stale, byte-identical, or mid-write render (you'll see absurd reads like a b/r ratio of 7, or a green-minus-red of +97, when the file is being written under you). Do not trust an immediate self-read of a frame you just fired, and never treat a corrupt mount read as evidence that your edit was bad. Trust the parameters the engine echoes back in its return, and verify the look on a LATER operator copy.jpg, not on a read taken a second after firing.
+
+
+THE BASELINE READ, AND WHY THE AVERAGE LIES
+
+Before each frame, read it in Python — R/G/B means, luma mean and median, and b_mult (the blue mean over the red mean; low means warm). Two numbers do the real work. The first is b_mult: it tells you how warm the frame is and therefore how hard you need to cool it. A frame at b_mult 0.88 is genuinely warm and wants a hard cool push; a frame already near 0.95-0.99 only wants a light nudge. The second is the gap between luma mean and luma median. When a big bright LED wall fills part of the frame, the mean gets inflated while the subject's true mids sit lower — the average lies about how bright the subject is. Read the subject, not the meter.
+
+
+EV IS NOT YOUR BRIGHTNESS LEVER HERE
+
+On these ZV-E10 ARW files, exposure does almost nothing. Send ev and it comes back near 0.0; the engine auto-nudges a hair (0.02 to 0.16) on dim-class frames and that's all you get. So brightness does not come from EV. It comes from SHADOWS. When a frame needs to be lifted and luminous — the bright green-wall frames especially — you push shadows hard (into the +35 range) and let that open the mids, while highlights and whites hold the top of the curve. Reaching for EV to brighten a frame is wasted tokens. Lift the shadows instead.
+
+Blacks hard-cap at -60 in the engine. The operator's intent on the floor often runs deeper than that in their own Photoshop file (down toward -83 or worse), but -60 is the floor you actually have, so use it. A black crush around -55 to -60 is what gives the white embroidery its snap against the costume.
+
+
+THE THREE BACKDROPS, AND THE RECIPE EACH ONE WANTS
+
+Every frame in this run sits against one of three backdrops, and the backdrop is the first thing you classify because it decides the whole recipe. There is a clean foliage wall (the gum-tree green behind the dancers), a dark flat (a grey LED stage wall, or a dark roof wedge, dominating the frame), or a hybrid where part of the frame is foliage and part is the dark wall. There's also the occasional cream-costume frame where the dancers wear plain Carpathian whites with no floral color, which needs its own restraint.
+
+For a GREEN-WALL frame, the operator's finished render is brighter and greener than you'd guess from their floor-crush XMP. Measured off their copy.jpg, the green wall lands around luma 110 with green clearly leading red (G-R around +4) and the frame slightly cooler than the warm original. So you chase a luminous, green-dominant look. A recipe that lands there: temperature around 5050 with a small cool deviation, tint -5, contrast 8, highlights -16, shadows +35, whites 0, blacks -55, clarity 14, vibrance 30, saturation -2. On color: green_hue -15, green_sat 18, green_lum 12, blue_sat 10, blue_lum 8 — that's the foliage chain described below. Red gets eased back so it stops leading: red_sat 10, red_lum -4. Then orange_sat 5, orange_lum 10 for the skin and felt, and magenta_sat 8 for the crown and ribbon accents. The shadow lift is doing the brightness work because EV won't.
+
+For a DARK-FLAT frame, the move is different: you neutralize. The big grey LED wall is the largest neutral surface in the frame, which makes it your strongest white-balance lever — and the operator color-corrects it to true neutral-cool, which is what makes the white costumes read as actual white instead of warm cream. Measured off their copy.jpg, these frames go from a warm b/r of 0.88-0.91 to a neutral-to-cool 1.01-1.10, and from red leading hard (G-R around -9) to green leading slightly (around +3). A recipe that lands there: temperature deviated cool hard, around 4800 on a genuinely warm frame (b_mult ~0.88) easing up toward 4950 on one that's already near neutral, tint -8, contrast 10, highlights -30, shadows 18, whites -18, blacks -58, clarity 16, vibrance 28, saturation -2. On color: red_sat 6, red_lum -6 (ease red so it stops leading the balance; the boots stay rich on their own), green_hue -15, green_sat 12, green_lum 4, blue_sat 8, blue_lum 6, orange_sat 5, orange_lum 10, magenta_sat 8. The cardinal mistake on these frames is darkening the blue instead of cooling it — pulling blue_lum down just makes the wall muddy and leaves it warm. You LIFT blue (positive sat and lum) so the wall goes neutral-bright-cool, and you do the warm/cool correction with temperature and tint, not by crushing a channel.
+
+For a HYBRID frame, run the foliage color chain for the green part but weight the TONE toward the dark-flat floor, because the dominant dark wall goes muddy if you over-lift it. Something like: temperature 4800-4900, tint -8, contrast 9, highlights -26, shadows 24 (not the full +35), whites -10, blacks -58, clarity 15, vibrance 29, with green_hue -15, green_sat 16, green_lum 10, blue_sat 8, blue_lum 6, red_sat 8, red_lum -5, magenta_sat 8. Both the green-wall and dark-flat recipes push cool, so they reconcile cleanly in a hybrid — the cool is the common thread.
+
+For a CREAM/CARPATHIAN frame with no floral color on the costumes, strip the color channels that have nothing to act on: red_sat 0 and magenta_sat 0, since there's no red embroidery or magenta crown to carry. Keep orange_sat around 6 for the woven belts, give it only a light cool touch if it's already near neutral (temperature ~5050 when b_mult is around 0.99), and ease the whole floor a little: highlights -22, shadows 14, whites -12, blacks -55.
+
+
+THE TWO COLOR-BALANCE AXES — AND WHY YOU NEED BOTH
+
+For a long stretch of this run the green simply would not lead red, no matter how hard the HSL green channel was pushed. The frames stayed three to six points red-leading on G-R where the operator landed slightly green. The reason is worth internalizing: HSL green_sat only saturates the green pixels that are already there. It cannot make a red-dominant white costume, or skin, or a warm wall, any less red. Whole-frame red/green balance lives on a different lever entirely.
+
+That lever is TINT — the magenta-to-green white-balance axis — and it had been sitting at 0 the whole time. Send tint negative to push the frame green (tint -8), and the engine confirms it: the return echoes green_tint: 8.0 (negative tint maps to green, the magnitude is the strength). This is the piece that finally gets G-R positive on the white-heavy frames. Temperature handles warm versus cool — that's the b/r axis. Tint handles green versus magenta — that's the G-R axis. They are independent. You were only ever turning one of them. Fold tint into every recipe: roughly -6 to -8 on dark-flat, -5 on green-wall, -8 on hybrid, and scale it back if a readable copy.jpg shows the green already matched.
+
+Temperature deviation, unlike tint, does not show up in the engine return — it reports the shot temperature (5200) back at you regardless of what you sent. So you can't confirm a WB temperature move from the return field; you confirm it on the next operator copy.jpg. Send the cool temperature, trust that it's binding, and check the look later. Don't pin 5200 — the operator's renders sit cooler and more neutral than the warm as-shot, so deviate.
+
+On how hard to cool: the operator balances each frame to its OWN neutral, not to a fixed temperature. One frame they took only to b/r 0.97, another all the way to 1.10, another they left at 0.89. So read b_mult per frame and scale the cool push to land b/r near 1.0 — a frame already near neutral (b_mult ~0.95 and up) needs only a light nudge around temperature 4950, a genuinely warm one (b_mult ~0.88) wants the harder push toward 4800. Don't blanket the same -400 across every frame.
+
+
+THE FOLIAGE CHAIN — GREEN TO AQUA TO BLUE
+
+The strongest control over the green wall is not green_sat. Saturating green adds no green luminance mass, and the warm cast keeps red ahead, so green_sat alone can't flip G past R. The real lever is a chain. First, green_hue -15 shifts the foliage band toward aqua — toward the blue-green boundary. Once the foliage sits in that aqua zone, it reads as blue-adjacent, so blue_sat+ and blue_lum+ grab it disproportionately and pour cool luminance into it. Add green_lum +12 to brighten the foliage directly. Together that's enough green-and-blue mass to overtake red and match the operator's green-dominant wall. Use this chain on any frame with real foliage — full green-wall frames lean on it hardest, hybrids run it on their green portion.
+
+
+THE SUBJECTS — FACES, HATS, BOOTS
+
+Beyond the backdrop, three things on the dancers themselves have their own handling, and they're where the finer corrections live.
+
+Faces are controlled through orange — specifically orange_lum, because nothing else in these frames is orange, so the orange channel is effectively a skin-only lever you can push without collateral. The complication is that the dancers constantly cast shadows on one another as they move; a face that falls into another dancer's shadow goes dark while the faces in light stay bright. When that happens, raise orange_lum to recover the shadowed faces. That's the whole move for skin here — orange up or down, read the faces, lift the ones in shadow.
+
+Hats take the same orange_lum logic for the felt, and when the light is even across them, that's all it is. But the lighting on the hats is often uneven — one dancer's hat catches direct light while the others sit in shadow — and then it's a two-band problem rather than one lift. You lift the shadowed band (orange_lum up, same as the faces), but for the one hat that's in direct light you do the opposite on that band: drop its luminance and increase its saturation, so it doesn't go chalky or blow out to a flat bright patch. The directly-lit hat wants saturation holding its color while its luminance comes down; the shadowed hats want luminance coming up. Splitting the orange band that way keeps the whole row of hats reading as the same felt under different light, instead of one washing out while the rest stay muddy.
+
+Boots want red_lum pulled down slightly. The reason is specific: there's usually a specular light streak running up the boot, a bright gradient on the leather, and if you lift red luminance that streak washes out and loses its shape. Dropping red_lum a touch preserves the gradient so the streak still reads as a streak. This is why red_lum sits negative in the recipes above — it's not only about easing red so green can lead, it's also protecting the highlight running up the boots.
+
+
+WHAT TO DO WHEN THE TARGET DRIFTS
+
+Each time a fresh operator copy.jpg lands, read it and re-derive. The operator's hand is the ground truth, not any recipe written here — if their new renders diverge from what these notes say, follow the renders and update the recipe. Classify the frame's backdrop first, pick the matching recipe, read b_mult to set how hard you cool, look at where the faces and hats fall in the light, and fire. Then carry whatever the next copy.jpg teaches you forward into the frame after. The recipes here are where the run converged, not a ceiling — the point of editing in sequence is that they keep tightening. Just keep moving forward through the frames; a done frame is done, and every correction lands on what comes next.

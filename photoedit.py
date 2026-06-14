@@ -210,102 +210,96 @@ Enabled=false
 # Control surface catalogue
 # ─────────────────────────────────────────────────────────────────────────────
 
+# CONTROL_DOC entries:
+#   range     : clamp window applied AFTER parsing (parser may also reject
+#               based on sign rules below).
+#   aliases   : list of accepted spellings. Kept deliberately small.
+#   sign      : "required"  - parser rejects bare-number values, must have
+#                             explicit + or - prefix (e.g. ev +0.5 / ev -0.5).
+#               "positive"  - bare number is parsed as positive; - sign rejected.
+#               "negative"  - bare number is parsed as negative (crush only);
+#                             explicit + sign rejected.
+#               "signed"    - bare number is positive, both signs accepted.
+#               (default if missing: "signed")
+#   pair      : name of another control this one is mutually exclusive with.
+#               If both appear in the prompt both are silently dropped.
 CONTROL_DOC: Dict[str, Dict[str, Any]] = {
-    "ev":            {"kind": "rt",      "range": [-5.0, 5.0],  "aliases": ["exposure_ev","exposure","exp","ev","light","lighting","brighten","darken","lift","drop","compensation"]},
-    "brightness":    {"kind": "rt",      "range": [-100, 100],  "aliases": ["brightness","bright","lightness"]},
-    "contrast":      {"kind": "rt",      "range": [-100, 100],  "aliases": ["contrast","contrasty","punch","snap"]},
-    "highlights":    {"kind": "rt",      "range": [-100, 100],  "aliases": ["highlights","hilights","hi","recover highlights","highlight recovery","protect highlights","protect bright","pull highlights","tame highlights"]},
-    "shadows":       {"kind": "rt",      "range": [-100, 100],  "aliases": ["shadows","shadow","shade","open shadows","shadow lift","recover shadows","lift shadows","fill shadows","open up shadows"]},
-    "whites":        {"kind": "rt",      "range": [-100, 100],  "aliases": ["whites","white point","whitepoint"]},
-    "blacks":        {"kind": "rt",      "range": [-60, 0],     "aliases": ["blacks","black","black point","blackpoint","crush","matte","crush blacks","deepen blacks","anchor blacks"], "notes": "Crush only — negative values deepen blacks."},
-    "saturation":    {"kind": "rt",      "range": [-100, 100],  "aliases": ["saturation","sat","colour","color","colors","colours","global saturation","base saturation"]},
-    "vibrance":      {"kind": "rt",      "range": [-100, 100],  "aliases": ["vibrance","vib","vibrant","vibrancy","pop color","colour pop","color pop","subtle pop","muted boost","pastel life"]},
-    "warmth":        {"kind": "rt",      "range": [-100, 100],  "aliases": ["warm","warmer","cool","cooler","temperature","temp","wb","white balance","whitebalance","color temp","colour temp"]},
-    "green_tint":    {"kind": "rt",      "range": [0, 100],     "aliases": ["gtint"]},
-    "mag_tint":      {"kind": "rt",      "range": [0, 100],     "aliases": ["mtint"]},
-    "clarity":       {"kind": "rt",      "range": [-100, 100],  "aliases": ["clarity","local contrast","microcontrast","micro contrast","structure","mid contrast","local pop"]},
-    "dehaze":        {"kind": "rt",      "range": [0, 100],     "aliases": ["dehaze","haze","defog","mist","cut haze","clear atmosphere","cut fog"]},
-    "sharpen":       {"kind": "rt",      "range": [0, 300],     "aliases": ["sharpen","sharp","sharpening","detail","sharpness"]},
-    "sharpen_radius":{"kind": "rt",      "range": [0.3, 5.0],   "aliases": ["sharpen radius","sharp radius","detail radius","sharpening spread"]},
-    "imagemagick_sigmoid_contrast": {"kind": "im", "range": [-20, 20], "aliases": ["sigmoid","sigmoid contrast","sigmoid_contrast","sigmoidal","im contrast","im sigmoid","im_sigmoid"]},
-    "imagemagick_gamma":            {"kind": "im", "range": [0.1, 5],  "aliases": ["gamma","im gamma"]},
-    "wavelet_fine":   {"kind": "rt_cbdl","range": [-100, 100],  "aliases": ["wavelet fine","fine detail","fine contrast","micro detail","detail boost"],          "notes": "CbDL Levels 0-1 (~1-2px). Finest texture."},
-    "wavelet_medium": {"kind": "rt_cbdl","range": [-100, 100],  "aliases": ["wavelet medium","texture","texture contrast","mid detail","texture pop"],             "notes": "CbDL Levels 2-3 (~4-8px). Fabric/texture."},
-    "wavelet_coarse": {"kind": "rt_cbdl","range": [-100, 100],  "aliases": ["wavelet coarse","coarse contrast","coarse detail","structure contrast","local structure"],"notes": "CbDL Levels 4-5 (~16-32px). Local structure."},
-    "softglow":       {"kind": "im_orton","range": [0, 100],    "aliases": ["softglow","soft glow","orton","orton effect","glow","dreamy","ethereal glow"],         "notes": "Orton/softglow blend percent."},
-    "softglow_radius":{"kind": "im_orton","range": [1, 50],     "aliases": ["glow radius","glow spread","glow blur","orton radius"],                               "notes": "Blur sigma for glow layer."},
-    "softglow_bright":{"kind": "im_orton","range": [50, 300],   "aliases": ["glow bright","glow intensity","glow strength","orton brightness"],                    "notes": "Brightness of blurred layer before blend."},
-    "split_highlight_hue": {"kind": "rt_split","range": [0, 360],"aliases": ["highlight hue","highlight tone","toning highlight","highlight color","warm highlights","cool highlights"]},
-    "split_highlight_sat": {"kind": "rt_split","range": [0, 100],"aliases": ["highlight toning sat","highlight tint strength","highlight tint"]},
-    "split_shadow_hue":    {"kind": "rt_split","range": [0, 360],"aliases": ["shadow hue","shadow tone","toning shadow","shadow color","warm shadows","cool shadows"]},
-    "split_shadow_sat":    {"kind": "rt_split","range": [0, 100],"aliases": ["shadow toning sat","shadow tint strength","shadow tint"]},
-    "split_balance":       {"kind": "rt_split","range": [-100, 100],"aliases": ["split balance","toning balance","highlight shadow balance"]},
-    "lab_chromaticity":    {"kind": "rt_lab",  "range": [-100, 100],"aliases": ["lab chroma","chromaticity","lab sat","clean sat","hue safe sat","pure sat boost"],"notes": "Lab chromaticity: boosts colour without hue shift."},
+    "ev":            {"kind": "rt",      "range": [-5.0, 5.0],  "aliases": ["ev"],         "sign": "required"},
+    "brightness":    {"kind": "rt",      "range": [-100, 100],  "aliases": ["brightness"], "sign": "signed"},
+    "contrast":      {"kind": "rt",      "range": [-100, 100],  "aliases": ["contrast"],   "sign": "signed"},
+    "highlights":    {"kind": "rt",      "range": [-100, 100],  "aliases": ["highlights"], "sign": "signed"},
+    "shadows":       {"kind": "rt",      "range": [-100, 100],  "aliases": ["shadows"],    "sign": "signed"},
+    "whites":        {"kind": "rt",      "range": [-100, 100],  "aliases": ["whites"],     "sign": "signed"},
+    "blacks":        {"kind": "rt",      "range": [-60, 0],     "aliases": ["blacks"],     "sign": "negative",
+                       "notes": "Crush only. Always negative. blacks 50 and blacks +50 are ignored."},
+    "saturation":    {"kind": "rt",      "range": [-100, 100],  "aliases": ["saturation"], "sign": "signed"},
+    "vibrance":      {"kind": "rt",      "range": [-100, 100],  "aliases": ["vibrance"],   "sign": "signed"},
+    "warm":          {"kind": "rt",      "range": [0, 100],     "aliases": ["warm"],       "sign": "positive",
+                       "pair": "cool",  "warmth_sign": +1,
+                       "notes": "Pair with cool: emitting both warm and cool drops both."},
+    "cool":          {"kind": "rt",      "range": [0, 100],     "aliases": ["cool"],       "sign": "positive",
+                       "pair": "warm",  "warmth_sign": -1},
+    "gtint":         {"kind": "rt",      "range": [0, 100],     "aliases": ["gtint"],      "sign": "positive",
+                       "pair": "mtint", "notes": "Pair with mtint: emitting both drops both."},
+    "mtint":         {"kind": "rt",      "range": [0, 100],     "aliases": ["mtint"],      "sign": "positive",
+                       "pair": "gtint"},
+    "tint":          {"kind": "rt",      "range": [-100, 100],  "aliases": ["tint"],       "sign": "signed",
+                       "pair": "mtint",   "notes": "Signed alias: +N→mag_tint, -N→green_tint. Resolved after mtint/gtint mutual exclusion."},
+    "clarity":       {"kind": "rt",      "range": [-100, 100],  "aliases": ["clarity"],    "sign": "signed"},
+    "dehaze":        {"kind": "rt",      "range": [0, 100],     "aliases": ["dehaze"],     "sign": "positive"},
+    "sharpen":       {"kind": "rt",      "range": [0, 300],     "aliases": ["sharpen"],    "sign": "positive"},
+    "sharpen_radius":{"kind": "rt",      "range": [0.3, 5.0],   "aliases": ["sharpen_radius","sharpen radius"], "sign": "positive"},
+    "imagemagick_sigmoid_contrast": {"kind": "im", "range": [-20, 20], "aliases": ["sigmoid"],       "sign": "signed"},
+    "imagemagick_gamma":            {"kind": "im", "range": [0.1, 5],  "aliases": ["gamma"],         "sign": "positive"},
+    "wavelet_fine":   {"kind": "rt_cbdl","range": [-100, 100],  "aliases": ["wavelet_fine","wavelet fine"],     "sign": "signed"},
+    "wavelet_medium": {"kind": "rt_cbdl","range": [-100, 100],  "aliases": ["wavelet_medium","wavelet medium"], "sign": "signed"},
+    "wavelet_coarse": {"kind": "rt_cbdl","range": [-100, 100],  "aliases": ["wavelet_coarse","wavelet coarse"], "sign": "signed"},
+    "softglow":       {"kind": "im_orton","range": [0, 100],    "aliases": ["softglow","orton"], "sign": "positive"},
+    "softglow_radius":{"kind": "im_orton","range": [1, 50],     "aliases": ["softglow_radius"],  "sign": "positive"},
+    "softglow_bright":{"kind": "im_orton","range": [50, 300],   "aliases": ["softglow_bright"],  "sign": "positive"},
+    "split_highlight_hue": {"kind": "rt_split","range": [0, 360],"aliases": ["split_highlight_hue"], "sign": "positive"},
+    "split_highlight_sat": {"kind": "rt_split","range": [0, 100],"aliases": ["split_highlight_sat"], "sign": "positive"},
+    "split_shadow_hue":    {"kind": "rt_split","range": [0, 360],"aliases": ["split_shadow_hue"],    "sign": "positive"},
+    "split_shadow_sat":    {"kind": "rt_split","range": [0, 100],"aliases": ["split_shadow_sat"],    "sign": "positive"},
+    "split_balance":       {"kind": "rt_split","range": [-100, 100],"aliases": ["split_balance"],    "sign": "signed"},
+    "lab_chromaticity":    {"kind": "rt_lab",  "range": [-100, 100],"aliases": ["lab_chromaticity"], "sign": "signed"},
+    # 8-bit output controls
+    "output_8bit":        {"kind": "flag",     "range": [0, 1],      "aliases": ["8bit", "8-bit", "eightbit", "eight-bit", "8b", "eight bit"],
+                           "sign": "positive", "notes": "8-bit output pipeline: TIFF intermediate + PNG output."},
+    "output_8full":       {"kind": "flag",     "range": [0, 1],      "aliases": ["8full", "8-full", "eightfull", "eight-full", "8bit-full", "8bitfull"],
+                           "sign": "positive", "notes": "8-bit output at full resolution (no resize)."},
+    "output_8inter":      {"kind": "flag",     "range": [0, 1],      "aliases": ["8inter", "8-inter", "eightinter", "eight-inter", "8bit-inter", "8bitinter"],
+                           "sign": "positive", "notes": "8-bit intermediate TIFF, keep intermediate file."},
 }
 
-# HSL per-colour channels
+# HSL per-colour channels. Grammar: "<color> <channel> <signed_value>",
+# e.g. "blue sat -20" or "orange lum +15". Aliasing kept to "sky"/"skin" only.
 for _colour in ["red","orange","yellow","green","aqua","blue","purple","magenta"]:
-    CONTROL_DOC[f"hsl.{_colour}.sat"] = {"kind": "rt_hsv","range": [-100,100],"aliases": [f"{_colour} sat",f"{_colour} saturation",f"{_colour}s"]}
-    CONTROL_DOC[f"hsl.{_colour}.hue"] = {"kind": "rt_hsv","range": [-100,100],"aliases": [f"{_colour} hue",f"{_colour}s hue",f"shift {_colour}",f"{_colour} shift",f"{_colour} tone"]}
-    CONTROL_DOC[f"hsl.{_colour}.lum"] = {"kind": "rt_hsv","range": [-100,100],"aliases": [f"{_colour} lum",f"{_colour} luminance",f"{_colour} lightness",f"{_colour}s bright",f"{_colour}s dark"]}
+    CONTROL_DOC[f"hsl.{_colour}.sat"] = {"kind": "rt_hsv","range": [-100,100],
+                                          "aliases": [f"{_colour} sat"], "sign": "signed"}
+    CONTROL_DOC[f"hsl.{_colour}.hue"] = {"kind": "rt_hsv","range": [-100,100],
+                                          "aliases": [f"{_colour} hue"], "sign": "signed"}
+    CONTROL_DOC[f"hsl.{_colour}.lum"] = {"kind": "rt_hsv","range": [-100,100],
+                                          "aliases": [f"{_colour} lum"], "sign": "signed"}
 
-CONTROL_DOC["hsl.orange.sat"]["aliases"].extend(["skin sat","gold sat"])
-CONTROL_DOC["hsl.orange.lum"]["aliases"].extend(["skin lum","skin bright","skin glow","brighten skin"])
-CONTROL_DOC["hsl.green.sat"]["aliases"].extend(["foliage","hedge","palm"])
-CONTROL_DOC["hsl.blue.sat"]["aliases"].extend(["sky sat","sky"])
-CONTROL_DOC["hsl.blue.lum"]["aliases"].extend(["sky lum","sky darker","blue darken"])
+CONTROL_DOC["hsl.orange.sat"]["aliases"].append("skin sat")
+CONTROL_DOC["hsl.orange.lum"]["aliases"].append("skin lum")
+CONTROL_DOC["hsl.blue.sat"]["aliases"].append("sky sat")
+CONTROL_DOC["hsl.blue.lum"]["aliases"].append("sky lum")
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Style phrase triggers
-# ─────────────────────────────────────────────────────────────────────────────
+# Grammar is intentionally narrow. Style phrases, fuzzy resolution, and
+# direction-flip alias tables were removed in the strict-parser rework.
+# HSL is parsed by an explicit "<color> <channel> <value>" rule below.
 
-STYLE_PHRASES: List[Tuple[re.Pattern, Dict[str, float]]] = [
-    (re.compile(r"\b(pastel|airy|soft pink|bridal|ethereal)\b",       re.I), {"ev": +0.25, "highlights": -25, "blacks": -5,  "vibrance": +8,  "clarity": +8}),
-    (re.compile(r"\b(gothic|all black|black dress|dark fashion)\b",   re.I), {"ev": +0.15, "shadows": +35,   "blacks": -18, "clarity": +18,  "warmth": -5}),
-    (re.compile(r"\b(pop art|graphic|vivid pop|checker|polka)\b",     re.I), {"contrast": +18,      "blacks": -18,    "vibrance": +18,"clarity": +12}),
-    (re.compile(r"\b(architectural|minimalist|concrete|clean lines)\b",re.I),{"contrast": +12,      "clarity": +18,   "vibrance": +6}),
-    (re.compile(r"\b(gold|champagne|chrome|reflective)\b",            re.I), {"highlights": -50,    "whites": -45,    "hsl.yellow.sat": +10, "hsl.orange.sat": +8}),
-    (re.compile(r"\b(burgundy|wine|deep red)\b",                      re.I), {"hsl.red.sat": +18,   "hsl.purple.sat": +10, "blacks": -12}),
-    (re.compile(r"\b(utility|streetwear|military|olive)\b",           re.I), {"warmth": -4,         "hsl.green.sat": -18,  "hsl.orange.sat": +8, "clarity": +15}),
-]
-
-COLOR_WORDS = {
-    "red":"red","reds":"red",
-    "orange":"orange","skin":"orange","gold":"orange",
-    "yellow":"yellow","yellows":"yellow","blonde":"yellow",
-    "green":"green","greens":"green","foliage":"green","hedge":"green","palm":"green",
-    "aqua":"aqua","cyan":"aqua","teal":"aqua",
-    "blue":"blue","blues":"blue","sky":"blue",
-    "purple":"purple","violet":"purple",
-    "magenta":"magenta","pink":"magenta",
+_HSL_COLOR_ALIASES = {
+    "red": "red", "orange": "orange", "skin": "orange",
+    "yellow": "yellow", "green": "green",
+    "aqua": "aqua", "cyan": "aqua",
+    "blue": "blue", "sky": "blue",
+    "purple": "purple", "magenta": "magenta", "pink": "magenta",
 }
-CHANNEL_WORDS = {
-    "sat":"sat","saturation":"sat","pop":"sat","mute":"sat","desaturate":"sat",
-    "hue":"hue","shift":"hue",
-    "lum":"lum","luminance":"lum","lightness":"lum","bright":"lum","darken":"lum",
-}
-
-FUZZY_COLORS = {
-    "red":    ["red","reds","rd"],
-    "orange": ["orange","oranges","orang","orng","skin","gold"],
-    "yellow": ["yellow","yellows","yello","yell","yel","yellw","blonde"],
-    "green":  ["green","greens","gren","grn","foliage","hedge","palm"],
-    "aqua":   ["aqua","aquas","aqu","aq","cyan","teal"],
-    "blue":   ["blue","blues","blu","blus","bluest","bleu","sky"],
-    "purple": ["purple","purples","purp","prpl","violet"],
-    "magenta":["magenta","magentas","mag","magnt","pink"],
-}
-FUZZY_CHANNELS = {
-    "sat": ["sat","saturation","saturat","satur","satt","sats","pop","mute","desat","desaturate","desaturated"],
-    "hue": ["hue","hues","hu","shift","tone","color","colour"],
-    "lum": ["lum","luminance","lightness","bright","brightness","darken","light"],
-}
-
-DIRECTION_NEGATIVE_ALIASES = {
-    "warmth":      {"cool","cooler","cold","colder","blue shift","blue temp"},
-    "brightness":  {"darken","darker","dim","dimmer"},
-    "exposure_ev": {"drop","darken","underexpose"},
-    "shadows":     {"crush shadows","crush shadow","deepen shadows"},
+_HSL_CHANNEL_ALIASES = {
+    "sat": "sat", "hue": "hue", "lum": "lum",
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -912,205 +906,322 @@ def verify_intermediate(intermediate: Path) -> Dict[str, Any]:
 # Parse text → params
 # ─────────────────────────────────────────────────────────────────────────────
 
-def parse_value(text: str) -> Optional[float]:
-    m = re.search(r"([+-]?\d+(?:\.\d+)?)\s*%?", text)
-    return float(m.group(1)) if m else None
+# ---------------------------------------------------------------------------
+# Strict grammar
+# ---------------------------------------------------------------------------
+#
+# Tokens after the first (the stem / SEQ) are position-invariant.
+#
+# Recognised forms:
+#
+#   <stem>
+#       Required first token. Either a RAW stem, a number identifying one,
+#       or the literal "SEQ" (handled by the caller, not this parser).
+#
+#   warm <N>           N in 0..100, no sign      maps to warmth = +N
+#   cool <N>           N in 0..100, no sign      maps to warmth = -N
+#       Mutually exclusive. If both appear, both drop.
+#       "warming N" and "warmer N" regex-normalise to "warm N".
+#       "cooler N", "colder N" normalise to "cool N".
+#
+#   <K>K               K in 2000..12000           absolute white-balance Kelvin
+#       e.g. "5500K", "5500k". Anywhere in the text. Does not require a
+#       preceding "warmth" / "wb" / etc. (those words are gone).
+#
+#   ev <signed>        sign required, e.g. ev +0.5 / ev -0.75
+#       Bare "ev 0.7" is ignored.
+#
+#   blacks <-N>        explicit negative, e.g. blacks -30
+#       Crush only. "blacks 50" and "blacks +50" are ignored.
+#
+#   mtint <N>          N in 0..100, no sign      magenta tint
+#   gtint <N>          N in 0..100, no sign      green tint
+#       Mutually exclusive. If both appear, both drop. No "-" allowed.
+#
+#   <color> <channel> <signed>      HSL per-band, e.g. "blue sat -20"
+#       color   : red orange yellow green aqua blue purple magenta
+#                 (skin -> orange, sky -> blue, cyan -> aqua, pink -> magenta)
+#       channel : sat hue lum
+#       Bare number is treated as positive.
+#
+#   <control> <value>  for everything else in CONTROL_DOC.
+#       Bare number is positive unless CONTROL_DOC entry's sign is "signed",
+#       in which case bare is positive but explicit - is also accepted.
+#       Sign rules ("required" / "positive" / "negative" / "signed") are
+#       declared on each control.
+#
+# Invalid tokens (sign-rule violation, mutually-exclusive pair, unknown
+# control, missing value) are silently dropped. Valid tokens still render.
+# XMP backup remains written.
 
-def resolve_fuzzy_hsl(word: str) -> Optional[str]:
-    w = word.lower().strip().replace(" ","").replace("_","").replace("-","")
-    for color, aliases in FUZZY_COLORS.items():
-        for alias in aliases:
-            if w.startswith(alias):
-                remainder = w[len(alias):]
-                for chan, chan_aliases in FUZZY_CHANNELS.items():
-                    if remainder in chan_aliases:
-                        return f"hsl.{color}.{chan}"
-    return None
 
-def alias_to_canonical(token: str) -> Optional[str]:
-    # Normalise underscore-separated HSL keys: hsl_red_lum → hsl.red.lum
-    # This lets the model or MCP caller use either separator interchangeably.
-    _t = token.strip()
-    _parts = _t.lower().split("_")
-    if len(_parts) == 3 and _parts[0] == "hsl":
-        _dot = f"hsl.{_parts[1]}.{_parts[2]}"
-        if _dot in CONTROL_DOC:
-            return _dot
-    lw = _t.lower().replace(" ","").replace("_","").replace("-","")
-    for canon, meta in CONTROL_DOC.items():
-        if lw == canon.lower().replace("_","").replace("-",""):
-            return canon
-        for alias in meta.get("aliases", []):
-            if lw == alias.lower().replace(" ","").replace("_","").replace("-",""):
-                return canon
-    return resolve_fuzzy_hsl(lw)
+def _strip_value_sign(text: str) -> Tuple[Optional[float], Optional[str]]:
+    """Return (value, sign) where sign is '+', '-', or None for bare."""
+    m = re.fullmatch(r"\s*([+-]?)(\d+(?:\.\d+)?)\s*%?\s*", text)
+    if not m:
+        return None, None
+    sign = m.group(1) or None
+    try:
+        v = float(m.group(2))
+    except ValueError:
+        return None, None
+    return (v if sign != "-" else -v), sign
 
-def canonical_by_word(words: List[str], i: int) -> Tuple[Optional[str], int]:
-    for n in (3, 2, 1):
-        if i + n <= len(words):
-            c = alias_to_canonical(" ".join(words[i:i+n]))
-            if c: return c, n
-    return None, 0
 
-def try_expand_token(token: str) -> Optional[List[str]]:
-    for delim in [":", "=", "_"]:
-        idx = token.find(delim)
-        if idx > 0:
-            left, right = token[:idx], token[idx+1:]
-            if right and alias_to_canonical(left) is not None and parse_value(right) is not None:
-                return [left, right]
-    for length in range(len(token), 0, -1):
-        prefix    = token[:length]
-        remainder = token[length:]
-        if not remainder: continue
-        if alias_to_canonical(prefix) is not None and parse_value(remainder) is not None:
-            return [prefix, remainder]
-    return None
+def _apply_sign_rule(canon: str, value: float, sign: Optional[str]
+                     ) -> Optional[float]:
+    """Apply the per-control sign rule. Returns None if the token is invalid
+    under the rule (caller drops it)."""
+    rule = CONTROL_DOC.get(canon, {}).get("sign", "signed")
+
+    if rule == "required":
+        # Sign must be explicit; bare number is invalid.
+        if sign is None:
+            return None
+        return value
+
+    if rule == "positive":
+        # Bare or + accepted; - rejected.
+        if sign == "-":
+            return None
+        return abs(value)
+
+    if rule == "negative":
+        # Must be explicit -; bare or + rejected.
+        if sign != "-":
+            return None
+        return -abs(value)
+
+    # rule == "signed": bare is positive, both signs accepted.
+    return value
+
 
 @dataclasses.dataclass
 class ParsedEdit:
-    target:           str
-    params:           Dict[str, float]
-    raw_params:       Dict[str, float]
-    notes:            List[str]
-    raw_text:         str
-    keep_intermediate:bool = False
+    target:            str
+    params:            Dict[str, float]
+    raw_params:        Dict[str, float]
+    notes:             List[str]
+    raw_text:          str
+    keep_intermediate: bool = False
+
+
+# Tokens that introduce the warmth axis. The model emits "warm" or "cool"
+# only; the others regex-normalise to those.
+_WARM_VARIANTS = {"warm", "warmer", "warming"}
+_COOL_VARIANTS = {"cool", "cooler", "colder"}
+
 
 def parse_edit_text(argv_text: str) -> ParsedEdit:
     raw_text = argv_text.strip()
-    if not raw_text: raise ValueError("No edit text supplied")
-    parts  = shlex.split(raw_text)
+    if not raw_text:
+        raise ValueError("No edit text supplied")
+    parts = shlex.split(raw_text)
     target = parts[0]
     edit_text = " ".join(parts[1:]) if len(parts) > 1 else ""
 
     params: Dict[str, float] = {}
-    notes:  List[str] = []
+    notes: List[str] = []
 
-    # Absolute Kelvin: "warmth 7700K" or just "7700K"
-    kelvin_re = re.compile(
-        r"\b(?:warmth|warm|cool|temp|wb|temperature|white\s*balance|colour\s*temp|color\s*temp)?\s*(\d{3,5})\s*[kK]\b",
-        re.IGNORECASE
-    )
-    while True:
-        km = kelvin_re.search(edit_text)
-        if not km:
-            break
+    # 1. Absolute Kelvin. Standalone <N>K anywhere. No preceding warmth word.
+    #    Range 2000..12000. Pulled out first so the K-suffixed number doesn't
+    #    confuse the value parser for some other control.
+    kelvin_re = re.compile(r"(?<!\w)(\d{3,5})\s*[kK](?!\w)")
+    edit_for_scan = edit_text
+    last_kelvin: Optional[float] = None
+    for km in kelvin_re.finditer(edit_for_scan):
         kv = float(km.group(1))
         if 2000 <= kv <= 12000:
-            params["wb_kelvin_base"] = kv
-            notes.append(f"kelvin_base:{kv:.0f}K")
-        edit_text = edit_text[:km.start()] + edit_text[km.end():]
+            last_kelvin = kv
+    if last_kelvin is not None:
+        params["wb_kelvin_base"] = last_kelvin
+        notes.append(f"kelvin:{last_kelvin:.0f}K")
+    edit_text = kelvin_re.sub(" ", edit_text)
 
-    # Disabled keywords (noted but not blocked)
-    for dw in ["film","lut","preset","portra","velvia","classic chrome","fuji look",
-               "haldclut","channel mixer","cdl","retinex","fattal","mantiuk",
-               "tone mapping","auto tone"]:
-        if dw in edit_text.lower():
-            notes.append(f"ignored:{dw} (film/lut/preset/tone-mapping disabled)")
-
-    # Style phrases
-    for pat, updates in STYLE_PHRASES:
-        if pat.search(edit_text):
-            for canon, delta in updates.items():
-                params[canon] = params.get(canon, 0.0) + delta
-            notes.append(f"phrase:{pat.pattern}")
-
-    # Per-colour HSL regex
-    color_re = "|".join(COLOR_WORDS.keys())
-    chan_re  = "|".join(CHANNEL_WORDS.keys())
-    for pat in [
-        re.compile(rf"\b(?P<color>{color_re})\s+(?P<chan>{chan_re})\s*(?P<num>[+-]?\d+(\.\d+)?)?", re.I),
-        re.compile(rf"\b(?P<chan>{chan_re})\s+(?P<color>{color_re})\s*(?P<num>[+-]?\d+(\.\d+)?)?", re.I),
-    ]:
+    # 2. HSL: "<color> <channel> [+-]<n>" or "hsl_<color>_<channel> [+-]<n>".
+    # Both orderings accepted.
+    color_re = "|".join(_HSL_COLOR_ALIASES.keys())
+    chan_re = "|".join(_HSL_CHANNEL_ALIASES.keys())
+    hsl_patterns = [
+        # Space-separated: "red sat +10"
+        re.compile(rf"\b(?P<c>{color_re})\s+(?P<ch>{chan_re})\s+(?P<v>[+-]?\d+(?:\.\d+)?)\b", re.I),
+        # Space-separated reverse: "sat red +10"
+        re.compile(rf"\b(?P<ch>{chan_re})\s+(?P<c>{color_re})\s+(?P<v>[+-]?\d+(?:\.\d+)?)\b", re.I),
+        # Underscore-separated: "hsl_red_sat +10" or "red_sat +10"
+        re.compile(rf"\b(?:hsl_)?(?P<c>{color_re})_(?P<ch>{chan_re})\s+(?P<v>[+-]?\d+(?:\.\d+)?)\b", re.I),
+    ]
+    consumed_spans: List[Tuple[int, int]] = []
+    for pat in hsl_patterns:
         for m in pat.finditer(edit_text):
-            color   = COLOR_WORDS[m.group("color").lower()]
-            chan    = CHANNEL_WORDS[m.group("chan").lower()]
-            num_str = m.group("num")
-            if num_str is not None:
-                val = float(num_str)
-            else:
-                raw_chan = m.group("chan").lower()
-                val = +12.0 if raw_chan in ("pop","bright") else (-18.0 if raw_chan in ("mute","desaturate") else (-12.0 if raw_chan == "darken" else 0.0))
+            color = _HSL_COLOR_ALIASES[m.group("c").lower()]
+            chan = _HSL_CHANNEL_ALIASES[m.group("ch").lower()]
             canon = f"hsl.{color}.{chan}"
-            params[canon] = params.get(canon, 0.0) + val
-            notes.append(f"regex:{m.group(0)}->{canon}{val:+g}")
+            v_text = m.group("v")
+            sign = "+" if v_text.startswith("+") else ("-" if v_text.startswith("-") else None)
+            try:
+                v = float(v_text)
+            except ValueError:
+                continue
+            applied = _apply_sign_rule(canon, v, sign)
+            if applied is None:
+                continue
+            params[canon] = params.get(canon, 0.0) + applied
+            notes.append(f"hsl:{canon}{applied:+g}")
+            consumed_spans.append((m.start(), m.end()))
 
-    # Token-by-token parsing
+    # Blank out consumed HSL spans so the per-control loop below does not
+    # re-match the same tokens (e.g. "blue" or "sat" alone).
+    if consumed_spans:
+        chars = list(edit_text)
+        for s, e in consumed_spans:
+            for i in range(s, e):
+                chars[i] = " "
+        edit_text = "".join(chars)
+
+    # 3. warm / cool. Normalise variants first, then enforce mutual exclusion.
+    warm_re = re.compile(r"\b(warming|warmer|warm)\b", re.I)
+    cool_re = re.compile(r"\b(colder|cooler|cool)\b", re.I)
+    edit_text = warm_re.sub("warm", edit_text)
+    edit_text = cool_re.sub("cool", edit_text)
+
+    # 4. Token sweep. Each control consumes one or two tokens (name + value).
+    #    Position-invariant: we scan left to right but the order of controls
+    #    does not affect the result.
     cleaned = re.sub(r"[,;=:/(){}\[\]]", " ", edit_text)
-    words   = cleaned.split()
-    expanded: List[str] = []
-    for w in words:
-        ex = try_expand_token(w)
-        if ex:
-            expanded.extend(ex)
-            notes.append(f"expand:{w}->{ex}")
-        else:
-            expanded.append(w)
-    words = expanded
+
+    # Build a name -> canon table from CONTROL_DOC, with HSL keys excluded
+    # (handled above). Multi-word aliases get a second pass.
+    alias_to_canon: Dict[str, str] = {}
+    _multi_word_aliases: Dict[str, str] = {}
+    for canon, meta in CONTROL_DOC.items():
+        if canon.startswith("hsl."):
+            continue
+        alias_to_canon[canon.lower()] = canon
+        for alias in meta.get("aliases", []):
+            a = alias.lower().strip()
+            if " " in a:
+                _multi_word_aliases[a] = canon
+            else:
+                alias_to_canon[a] = canon
+
+    # Second pass: multi-word aliases (e.g. "eight bit", "eight full").
+    # These are matched against the original edit_text before tokenization.
+    for _mw_alias, _mw_canon in _multi_word_aliases.items():
+        if _mw_alias in cleaned.lower():
+            # Replace with the canon name so the token sweep picks it up
+            cleaned = re.sub(re.escape(_mw_alias), _mw_canon, cleaned, flags=re.I)
+    words = cleaned.split()
+    # "8bit" alone → output_8bit=1, "8full" alone → output_8full=1, etc.
+    _flag_controls = {"output_8bit", "output_8full", "output_8inter"}
 
     i = 0
     while i < len(words):
-        canon, n = canonical_by_word(words, i)
-        if not canon:
+        w = words[i].lower()
+        canon = alias_to_canon.get(w)
+        if canon is None:
             i += 1
             continue
-        # Lookahead: stop at next control name
-        raw_look = words[i+n:i+n+4]
-        look = []
-        for lw in raw_look:
-            if alias_to_canonical(lw) is not None: break
-            look.append(lw)
-        joined = " ".join(look)
-        val    = parse_value(joined)
-        if val is None:
-            d = joined.lower()
-            if any(w in d for w in ["up","plus","more","boost","increase","lift","brighter","warmer"]):
-                val = 10.0
-            elif any(w in d for w in ["down","minus","less","reduce","decrease","drop","darker","cooler"]):
-                val = -10.0
-            else:
-                val = 0.0
-        # Direction flip
-        phrase = " ".join(words[i:i+n]).lower().replace(" ","").replace("_","").replace("-","")
-        neg_set = {a.lower().replace(" ","").replace("_","").replace("-","")
-                   for a in DIRECTION_NEGATIVE_ALIASES.get(canon, set())}
-        if phrase in neg_set:
-            val = -val
-        if canon == "ev" and abs(val) > 5:
-            val = val / 50.0
-        if canon in ("green_tint", "mag_tint"):
-            val = round(abs(val))
-        params[canon] = params.get(canon, 0.0) + val
-        notes.append(f"token:{' '.join(words[i:i+n])}->{canon}{val:+g}")
-        i += n + (1 if look and parse_value(joined) is not None else 0)
+        # Flag controls: if no value follows, treat as enabled (1.0)
+        if canon in _flag_controls:
+            if i + 1 >= len(words):
+                params[canon] = 1.0
+                notes.append(f"flag:{canon}")
+                i += 1
+                continue
+            v, sign = _strip_value_sign(words[i + 1])
+            if v is None:
+                # Next word is not a number → treat as flag
+                params[canon] = 1.0
+                notes.append(f"flag:{canon}")
+                i += 1
+                continue
+            applied = _apply_sign_rule(canon, v, sign)
+            if applied is None:
+                notes.append(f"drop:{w} {words[i+1]} (sign rule violated)")
+                i += 2
+                continue
+            params[canon] = params.get(canon, 0.0) + applied
+            notes.append(f"token:{canon}{applied:+g}")
+            i += 2
+            continue
+        if i + 1 >= len(words):
+            notes.append(f"drop:{w} (no value)")
+            i += 1
+            continue
+        v, sign = _strip_value_sign(words[i + 1])
+        if v is None:
+            notes.append(f"drop:{w} (value '{words[i+1]}' not numeric)")
+            i += 1
+            continue
+        applied = _apply_sign_rule(canon, v, sign)
+        if applied is None:
+            notes.append(f"drop:{w} {words[i+1]} (sign rule violated)")
+            i += 2
+            continue
+        params[canon] = params.get(canon, 0.0) + applied
+        notes.append(f"token:{canon}{applied:+g}")
+        i += 2
 
-    if "green_tint" in params and "mag_tint" in params:
-        params.pop("green_tint", None)
-        params.pop("mag_tint", None)
+    # 5. warm/cool fold into warmth. Mutual exclusion: both drop.
+    if "warm" in params and "cool" in params:
+        params.pop("warm", None)
+        params.pop("cool", None)
+        notes.append("drop:warm+cool (mutually exclusive)")
+    else:
+        warmth = 0.0
+        if "warm" in params:
+            warmth += params.pop("warm")
+        if "cool" in params:
+            warmth -= params.pop("cool")
+        if warmth != 0.0:
+            params["warmth"] = warmth
 
+    # 6. mtint/gtint mutual exclusion: both drop.
+    if "mtint" in params and "gtint" in params:
+        params.pop("mtint", None)
+        params.pop("gtint", None)
+        notes.append("drop:mtint+gtint (mutually exclusive)")
+
+    # 6b. "tint" natural-language alias (signed, ACR convention).
+    #     "tint +5" → mag_tint=5, "tint -3" → green_tint=3.
+    #     Only applies if neither mtint nor gtint was explicitly set.
+    if "tint" in params and "mtint" not in params and "gtint" not in params:
+        tv = params.pop("tint")
+        if tv > 0:
+            params["mag_tint"] = tv
+            notes.append(f"tint→mag_tint:{tv:+g}")
+        elif tv < 0:
+            params["green_tint"] = abs(tv)
+            notes.append(f"tint→green_tint:{abs(tv):+g}")
+        else:
+            notes.append("drop:tint 0 (no-op)")
+
+    # 7. Snapshot pre-clamp values for the XMP backup, then clamp to ranges.
+    #    For the warmth axis we synthesised in step 5, the raw value is what
+    #    we already stored (no separate user-facing pre-clamp value to keep).
     raw_params = dict(params)
-
-    # Clamp to documented ranges
     for canon, val in list(params.items()):
         meta = CONTROL_DOC.get(canon)
         if meta and "range" in meta:
             lo, hi = meta["range"]
-            v = clamp(val, lo, hi)
-            if canon in ("green_tint", "mag_tint"):
-                v = round(v)
-            params[canon] = v
+            params[canon] = clamp(val, lo, hi)
+    # warmth was synthesised; clamp to a sensible -100..+100.
+    if "warmth" in params:
+        params["warmth"] = clamp(params["warmth"], -100.0, 100.0)
+        raw_params.setdefault("warmth", params["warmth"])
 
-    # keep_intermediate flag
-    keep_intermediate = any(alias in edit_text.lower() for alias in [
-        "keep_intermid","retain intermediate","keep intermediate",
-        "save intermediate","save_intermid","retain_intermediate",
-        "keep tiff","retain tiff","save tiff","keepintermid",
-    ])
+    # 8. keep_intermediate flag (positional-invariant).
+    keep_intermediate = bool(re.search(
+        r"\b(?:keep[_\s-]*intermid|keep[_\s-]*tiff|retain[_\s-]*tiff|"
+        r"save[_\s-]*tiff|keep[_\s-]*intermediate|retain[_\s-]*intermediate|"
+        r"save[_\s-]*intermediate)\b",
+        edit_text.lower()))
     if keep_intermediate:
-        notes.append("keep_intermediate_triggered")
+        notes.append("keep_intermediate")
 
-    return ParsedEdit(target=target, params=params, raw_params=raw_params, notes=notes,
-                      raw_text=raw_text, keep_intermediate=keep_intermediate)
+    return ParsedEdit(target=target, params=params, raw_params=raw_params,
+                      notes=notes, raw_text=raw_text,
+                      keep_intermediate=keep_intermediate)
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Compile params → recipe
@@ -1198,12 +1309,21 @@ def compile_blacks(agent_b: float, command_text: str) -> float:
 def compile_warmth(recipe: dict, camera_ext: str = "") -> Tuple[str, float, float, float]:
     """
     Returns (wb_setting, wb_temperature, wb_green, wb_temp_bias).
-    
-    Uses recipe['wb_info'] (unified WB extraction from RAW) if present,
-    otherwise falls back to ext-based logic.
+
+    Green/magenta balance — the correct approach:
+      - Green=1.0 in RT's Custom WB is ALWAYS neutral. No per-camera base offset.
+      - Tint (positive=magenta, negative=green) maps through ACR-equivalent formula:
+            green = 1 / (1 + tint * 1/300)
+        So: tint=0 → 1.000, tint=+1 → 0.997, tint=+150 → 0.667, tint=-150 → 2.000.
+      - +1 tint is imperceptible on EVERY camera body.
+      - +150 tint is the full ACR slider range.
+      - No per-camera tint scaling needed — the formula is universal.
+
+    This replaces the old approach that used per-camera base_green multipliers
+    which caused the green/magenta cast bug when ANY Kelvin or tint was set.
     """
     wb_info = recipe.get("wb_info")
-    
+
     if not wb_info:
         ext = camera_ext.lower()
         wb_info = {
@@ -1211,64 +1331,56 @@ def compile_warmth(recipe: dict, camera_ext: str = "") -> Tuple[str, float, floa
             'model': 'Unknown',
             'wb_mode': 'Auto',
             'color_temp': recipe.get("wb_shot_temperature") or 5200.0,
-            'r_mult': 1.0,
-            'g_mult': 1.0,
-            'b_mult': 1.0,
-            'green': 1.0,
-            'iso': 'unknown',
-            'can_use_camera_setting': True,
-            'has_color_matrix': True
+            'r_mult': 1.0, 'g_mult': 1.0, 'b_mult': 1.0,
+            'green': 1.0, 'iso': 'unknown',
+            'can_use_camera_setting': True, 'has_color_matrix': True,
         }
 
-    kelvin_base = recipe.get("wb_kelvin_base")
-    warmth_rel  = recipe.get("warmth", 0.0)
-    green_tint  = recipe.get("green_tint", 0.0)
-    mag_tint    = recipe.get("mag_tint", 0.0)
+    kelvin_base  = recipe.get("wb_kelvin_base")
+    warmth_rel   = recipe.get("warmth", 0.0)
+    green_tint   = recipe.get("green_tint", 0.0)
+    mag_tint     = recipe.get("mag_tint", 0.0)
+    # Combined tint: positive = magenta, negative = green (ACR convention)
+    combined_tint = mag_tint - green_tint
 
-    # Determine if ANY tint/temp adjustments are requested
-    needs_custom = (abs(warmth_rel) > 1e-6 or kelvin_base is not None or 
-                    abs(green_tint) > 1e-6 or abs(mag_tint) > 1e-6)
+    needs_custom = (
+        abs(warmth_rel) > 1e-6
+        or kelvin_base is not None
+        or abs(combined_tint) > 1e-6
+    )
 
     if not needs_custom:
-        return "Camera", float(wb_info["color_temp"]), 1.0, 0.0
+        return "Camera", float(wb_info.get("color_temp", 5200)), 1.0, 0.0
 
-    # Actual Nikon NEF/NRW renders correctly with RT Camera WB, but Custom WB
-    # can shift colour/luma hard even for moderate tint values. Nikon-derived
-    # DNGs have a different metadata path, so only preserve Camera for NEF/NRW.
-    if wb_info.get("type") in ("nef", "nrw"):
-        msg = "NEF/NRW Custom WB/tint skipped; preserving Camera WB to avoid RawTherapee colour/luma shift."
-        warnings = recipe.setdefault("warnings", [])
-        if msg not in warnings:
-            warnings.append(msg)
-        return "Camera", float(wb_info["color_temp"]), 1.0, 0.0
+    # Identify camera for hist_match and DNG checks
+    _model = wb_info.get("model", "")
+    _type  = wb_info.get("type", camera_ext.lstrip(".").lower())
 
-    # DXO/other DNGs without ColorMatrix cannot safely translate
-    # Temperature/Green in Custom WB; it is safer to preserve Camera WB and
-    # report that the requested WB/tint was skipped than to render a mauve cast.
-    if wb_info.get("type") == "dng" and not wb_info.get("has_color_matrix", False):
-        msg = "DNG lacks ColorMatrix — Custom WB/tint skipped; preserving Camera WB to avoid purple/mauve cast."
-        warnings = recipe.setdefault("warnings", [])
-        if msg not in warnings:
-            warnings.append(msg)
-        return "Camera", float(wb_info["color_temp"]), 1.0, 0.0
+    # DNG without ColorMatrix → never use Custom WB
+    if _type == "dng" and not wb_info.get("has_color_matrix", False):
+        msg = "DNG lacks ColorMatrix — Custom WB/tint skipped."
+        recipe.setdefault("warnings", []).append(msg)
+        return "Camera", float(wb_info.get("color_temp", 5200)), 1.0, 0.0
 
-    # Custom WB calculation
+    # ── Temperature ──────────────────────────────────────────────────────
     if kelvin_base is not None:
         wb_temp = kelvin_base + warmth_rel * 8.75
     else:
-        wb_temp = wb_info["color_temp"] + warmth_rel * 35.0
+        wb_temp = float(wb_info.get("color_temp", 5200)) + warmth_rel * 35.0
+    wb_temp = max(1500.0, min(25000.0, wb_temp))
 
-    # Green value calculation: keep tint as a trim, not a channel-collapse.
-    # ACR-style +100 should be strong, but never drive RT Green near zero.
-    # Restore the Nikon-specific base offset for Custom WB to prevent the magenta cast.
-    model_upper = wb_info.get("model", "").upper() if wb_info else ""
-    is_nikon = wb_info and (wb_info.get("type") in ("nef", "nrw") or "NIKON" in model_upper)
-    base_green = 1.34 if is_nikon else 1.0
-    tint_scale = 0.002
-    wb_green = base_green * (1.0 + (green_tint * tint_scale) - (mag_tint * tint_scale))
-
-    wb_temp = clamp(wb_temp, 1500, 25000)
-    wb_green = clamp(wb_green, base_green * 0.80, base_green * 1.20)
+    # ── Green / Tint ──────────────────────────────────────────────────────
+    # Use camera_parser's ACR-equivalent formula.
+    # Green=1.0 is neutral. No per-camera base_green multiplier.
+    # +1 tint → green=0.9967 (imperceptible). +150 → 0.667 (full slider).
+    try:
+        import camera_parser
+        wb_green = camera_parser.tint_to_green(combined_tint)
+    except ImportError:
+        # Fallback: same formula, no import needed
+        _K = 1.0 / 300.0
+        wb_green = 1.0 / (1.0 + combined_tint * _K)
+        wb_green = max(0.20, min(5.00, wb_green))
 
     return "Custom", wb_temp, wb_green, 0.0
 
@@ -1303,13 +1415,13 @@ def compile_params_to_recipe(params: Dict[str, float],
 
     r["warnings"] = []
     if wb_info and wb_info['type'] == 'dng' and not wb_info.get('has_color_matrix', False):
-        green_tint = float(params.get("green_tint", 0.0))
-        mag_tint   = float(params.get("mag_tint", 0.0))
-        warmth     = float(params.get("warmth", 0.0))
+        gtint = float(params.get("gtint", params.get("green_tint", 0.0)))
+        mtint = float(params.get("mtint", params.get("mag_tint",   0.0)))
+        warmth = float(params.get("warmth", 0.0))
         kelvin_base = params.get("wb_kelvin_base")
-        if green_tint > 0 or mag_tint > 0 or warmth != 0 or kelvin_base is not None:
+        if gtint > 0 or mtint > 0 or warmth != 0 or kelvin_base is not None:
             r["warnings"].append(
-                "DNG lacks ColorMatrix — Custom WB/tint will be skipped to avoid a purple/mauve color cast."
+                "DNG lacks ColorMatrix - Custom WB/tint will be skipped to avoid a colour cast."
             )
 
     exp = compile_exposure(params.get("ev", 0.0), pre_stats, command_text)
@@ -1333,14 +1445,13 @@ def compile_params_to_recipe(params: Dict[str, float],
 
     r["wb_kelvin_base"] = params.get("wb_kelvin_base")
     r["warmth"] = params.get("warmth", 0.0)
-    green_tint = float(params.get("green_tint", 0.0))
-    mag_tint   = float(params.get("mag_tint", 0.0))
-    if green_tint > 0 and mag_tint > 0:
-        green_tint = 0.0
-        mag_tint = 0.0
+    # The parser uses short names mtint/gtint; the rest of the pipeline
+    # (compile_warmth, PP3 emitter, XMP) uses mag_tint/green_tint.
+    green_tint = float(params.get("gtint", params.get("green_tint", 0.0)))
+    mag_tint   = float(params.get("mtint", params.get("mag_tint",   0.0)))
     r["green_tint"] = green_tint
-    r["mag_tint"] = mag_tint
-    r["tint"] = mag_tint - green_tint
+    r["mag_tint"]   = mag_tint
+    r["tint"]       = mag_tint - green_tint
 
     for k, v in params.items():
         if k.startswith("hsl."):
@@ -1395,14 +1506,39 @@ def hsv_curve_for_channel(recipe: dict, channel: str) -> str:
     flat = ";".join(f"{x:.6g};{y:.6g}" for x, y in points)
     return f"3;{flat};"
 
-def write_pp3(recipe: Dict[str, Any], pp3_path: Path,
-              camera_ext: str = "") -> None:
+def _write_pp3_base(recipe: Dict[str, Any], pp3_path: Path,
+                    camera_ext: str = "") -> None:
+    """Lay down the stable PP3 without any colour-module rewrites."""
     pp3_path.parent.mkdir(parents=True, exist_ok=True)
     _ext = camera_ext.lower()
 
-    # HistogramMatching: ARW + NEF/NRW — corrects systematic green-channel
-    # offset when WB is written in Custom mode.  All other formats: false.
-    hist_match = "true" if _ext in (".arw", ".nef", ".nrw") else "false"
+    # HistogramMatching: enable for Custom WB on bodies that need it.
+    # Call compile_warmth first to determine if Custom WB will be used,
+    # then check the camera profile for hist_match recommendation.
+    _ext = camera_ext.lower()
+    try:
+        _wb_setting_for_hm, _wb_temp_for_hm, _wb_green_for_hm, _wb_bias_for_hm = compile_warmth(
+            recipe, camera_ext)
+        try:
+            import camera_parser
+            _model = str(recipe.get("wb_info", {}).get("model", "") or "")
+            _profile_hm = {"model": _model, "hist_match": False}
+            for _key in camera_parser._MATCH_ORDER:
+                if _key.upper() in _model.upper():
+                    _entry = camera_parser._CAMERA_REGISTRY[_key]
+                    _profile_hm["hist_match"] = bool(_entry.get("hist_match", False))
+                    break
+            hist_match = "true" if camera_parser.should_histogram_match(
+                _profile_hm, _wb_setting_for_hm) else "false"
+        except ImportError:
+            hist_match = "true" if _ext in (".arw", ".nef", ".nrw") else "false"
+    except Exception:
+        _wb_setting_for_hm = "Camera"
+        _wb_temp_for_hm = 5200.0
+        _wb_green_for_hm = 1.0
+        _wb_bias_for_hm = 0.0
+        hist_match = "false"
+
     # ApplyGammaBeforeInputProfile: always false.
     # Enabling it for Nikon causes colour matrix to apply to already-gamma
     # data → darker render + cyan cast.  HistogramMatching handles the offset.
@@ -1415,8 +1551,14 @@ def write_pp3(recipe: Dict[str, Any], pp3_path: Path,
     dehaze     = float(recipe["dehaze"])
     sharpen    = float(recipe["sharpen"])
 
-    wb_setting, wb_temperature, wb_green, wb_temp_bias = compile_warmth(
-        recipe, camera_ext)
+    # WB values: already computed above for hist_match determination.
+    # Reuse those values instead of calling compile_warmth a second time
+    # (which would emit duplicate warnings into recipe["warnings"]).
+    wb_setting = _wb_setting_for_hm
+    wb_temperature = _wb_temp_for_hm
+    wb_green = _wb_green_for_hm
+    wb_temp_bias = _wb_bias_for_hm
+    del _wb_setting_for_hm, _wb_temp_for_hm, _wb_green_for_hm, _wb_bias_for_hm
 
     sh_enabled      = abs(highlights) > 1e-6 or abs(shadows) > 1e-6
     highlight_compr = clamp(max(0.0, -highlights) * 0.8, 0, 100)
@@ -1497,9 +1639,64 @@ def write_pp3(recipe: Dict[str, Any], pp3_path: Path,
     pp3_path.write_text(content.replace("\n", "\r\n"), encoding="utf-8")
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# XMP generation  (Adobe Camera Raw sidecar)
-# ─────────────────────────────────────────────────────────────────────────────
+# Cached reference to the loaded colour module (or False once a load attempt
+# has failed). Initially None = not yet attempted.
+_color_module_cache: Any = None
+
+
+def _load_color_module():
+    """Discover and import the lowest-numbered color_N.py at SCRIPT_DIR.
+    Returns the module on success, None on failure (no module found or import
+    error). Result is cached for the life of the process; clear by setting
+    _color_module_cache to None and calling again."""
+    global _color_module_cache
+    if _color_module_cache is False:
+        return None
+    if _color_module_cache is not None:
+        return _color_module_cache
+    try:
+        import color_loader
+        _color_module_cache = color_loader.load_module(SCRIPT_DIR)
+        return _color_module_cache
+    except Exception as exc:
+        print(f"[photoedit] colour module load failed: {exc}", file=sys.stderr)
+        _color_module_cache = False
+        return None
+
+
+def write_pp3(recipe: Dict[str, Any], pp3_path: Path,
+              camera_ext: str = "") -> None:
+    """Write a PP3 by delegating to the loaded colour module if one exists,
+    otherwise emit the stable base PP3 directly."""
+    module = _load_color_module()
+    if module is not None:
+        module.write_pp3(recipe, pp3_path, camera_ext=camera_ext)
+        return
+    _write_pp3_base(recipe, pp3_path, camera_ext=camera_ext)
+
+
+def sigmoid_baked_into_pp3(pp3_path: Path) -> bool:
+    """Check the marker line a colour module writes at the top of the PP3
+    to indicate it consumed the ImageMagick sigmoid parameter into the RT
+    tone curve. Used by the spawn path to suppress duplicate IM sigmoid."""
+    try:
+        with pp3_path.open("r", encoding="utf-8", errors="replace") as fh:
+            for _ in range(4):
+                line = fh.readline()
+                if not line:
+                    break
+                if "sigmoid_baked=yes" in line:
+                    return True
+                if not line.startswith("#"):
+                    break
+    except OSError:
+        pass
+    return False
+
+
+# ---------------------------------------------------------------------------
+# XMP generation (Adobe Camera Raw sidecar)
+# ---------------------------------------------------------------------------
 
 def _find_xmp_template() -> Optional[Path]:
     """
@@ -1610,19 +1807,47 @@ def write_xmp(recipe: Dict[str, Any], raw_path: Path,
               xmp_dir: Optional[Path] = None,
               camera_ext: str = "") -> Dict[str, str]:
     """
-    Write Adobe Camera Raw sidecar backup from the compiled recipe.
+    Write the live ACR sidecar and the SEQ-marker backup. Runs early in the
+    pipeline (before render).
 
     Writes:
-      {stem}.xmp
-      {stem}_backup.bak
+      {stem}.xmp              live ACR sidecar, in xmp_dir (default raws/)
+      {stem}_backup.bak       SEQ marker, same dir, same content
 
-    Returns:
-      {"status": "ok", "message": "XMP backup success", ...}
-      {"status": "skipped", "reason": "no_xmp_template"}
-      {"status": "error", "error": "..."}
+    The post-render backup that ships alongside the JPEG preview is written
+    separately by write_xmp_backup_to_select() after the preview lands.
 
     Missing template is a non-error skip. PP3 and render remain independent.
     """
+    return _build_xmp(recipe, raw_path, xmp_dir=xmp_dir,
+                      camera_ext=camera_ext, write_bak=True)
+
+
+def write_xmp_backup_to_select(recipe: Dict[str, Any], raw_path: Path,
+                               select_dir: Path,
+                               camera_ext: str = "") -> Dict[str, str]:
+    """
+    Write {stem}_backup.bak into select_dir. Runs after the JPEG preview is
+    written so the backup that travels with the preview reflects the same
+    pipeline result. Content is identical to the SEQ marker in raws/.
+
+    Returns the same shape as write_xmp(). Missing template -> skipped.
+    """
+    return _build_xmp(recipe, raw_path, xmp_dir=select_dir,
+                      camera_ext=camera_ext, write_bak=True,
+                      write_live=False, dng_embed=False,
+                      bak_target_dir=select_dir)
+
+
+def _build_xmp(recipe: Dict[str, Any], raw_path: Path,
+               xmp_dir: Optional[Path] = None,
+               camera_ext: str = "",
+               write_bak: bool = True,
+               write_live: bool = True,
+               dng_embed: bool = True,
+               bak_target_dir: Optional[Path] = None) -> Dict[str, str]:
+    """Shared XMP builder. write_live controls {stem}.xmp; write_bak controls
+    {stem}_backup.bak; bak_target_dir overrides the bak destination."""
     template_path = _find_xmp_template()
     if template_path is None:
         return {"status": "skipped", "reason": "no_xmp_template"}
@@ -1731,15 +1956,19 @@ def write_xmp(recipe: Dict[str, Any], raw_path: Path,
     bak_xmp = _insert_xmp_comments(bak_xmp, clamp_comments)
 
     live_path = out_dir / f"{stem}.xmp"
-    bak_path = out_dir / f"{stem}_backup.bak"
+    bak_dir = Path(bak_target_dir) if bak_target_dir is not None else out_dir
+    bak_dir.mkdir(parents=True, exist_ok=True)
+    bak_path = bak_dir / f"{stem}_backup.bak"
     try:
-        live_path.write_text(live_xmp, encoding="utf-8")
-        bak_path.write_text(bak_xmp, encoding="utf-8")
+        if write_live:
+            live_path.write_text(live_xmp, encoding="utf-8")
+        if write_bak:
+            bak_path.write_text(bak_xmp, encoding="utf-8")
     except Exception as exc:
         return {"status": "error", "error": f"write failed: {exc}"}
 
     # If it is a DNG raw file, embed the XMP directly inside the DNG file itself using exiftool
-    if _ext == ".dng":
+    if _ext == ".dng" and dng_embed and write_live:
         exiftool = which_any(["exiftool"])
         if not exiftool:
             # Cleanup temporary sidecar
@@ -1771,17 +2000,66 @@ def write_xmp(recipe: Dict[str, Any], raw_path: Path,
             "template": str(template_path),
         }
 
-    return {
+    result: Dict[str, str] = {
         "status": "ok",
         "message": "XMP backup success",
-        "xmp": str(live_path),
-        "bak": str(bak_path),
         "template": str(template_path),
     }
+    if write_live:
+        result["xmp"] = str(live_path)
+    if write_bak:
+        result["bak"] = str(bak_path)
+    return result
 
-# ─────────────────────────────────────────────────────────────────────────────
+# ---------------------------------------------------------------------------
+# Resize helpers (n_preview / x_output)
+# ---------------------------------------------------------------------------
+
+DEFAULT_PREVIEW_MP = 1.0  # JPEG preview default size in megapixels
+
+
+def _identify_dims(path: Path) -> Optional[Tuple[int, int]]:
+    """Return (width, height) of an image via ImageMagick identify, or None."""
+    magick = which_any(["magick"])
+    identify = which_any(["identify"])
+    if not magick and not identify:
+        return None
+    base = [magick, "identify"] if magick else [identify]
+    try:
+        cp = subprocess.run(base + ["-format", "%w %h", str(path)],
+                            capture_output=True, text=True, timeout=10,
+                            stdin=subprocess.DEVNULL)
+        parts = cp.stdout.strip().split()
+        if len(parts) >= 2:
+            return int(parts[0]), int(parts[1])
+    except Exception:
+        pass
+    return None
+
+
+def _resize_args_for_mp(source_dims: Optional[Tuple[int, int]],
+                        target_mp: Optional[float]) -> List[str]:
+    """
+    Return ImageMagick -resize args to bring an image to target_mp megapixels.
+    Silently clamps to source size when target_mp exceeds it. Floor 1.0 MP.
+    Returns [] if no resize is needed (target >= source).
+    """
+    if target_mp is None or source_dims is None:
+        return []
+    sw, sh = source_dims
+    source_mp = (sw * sh) / 1_000_000.0
+    target = max(1.0, float(target_mp))
+    if target >= source_mp:
+        return []  # clamp to source, no-op
+    scale = (target / source_mp) ** 0.5
+    new_w = max(1, int(round(sw * scale)))
+    new_h = max(1, int(round(sh * scale)))
+    return ["-resize", f"{new_w}x{new_h}"]
+
+
+# ---------------------------------------------------------------------------
 # ImageMagick command builders
-# ─────────────────────────────────────────────────────────────────────────────
+# ---------------------------------------------------------------------------
 
 def _im_base() -> Tuple[List[str], str]:
     magick  = which_any(["magick"])
@@ -1826,19 +2104,24 @@ def _tone_args(recipe: Dict[str, Any]) -> List[str]:
     return args
 
 def build_im_command(intermediate: Path, final_png: Path,
-                     recipe: Dict[str, Any], output_8bit: bool = False) -> List[str]:
+                     recipe: Dict[str, Any], output_8bit: bool = False,
+                     resize_args: Optional[List[str]] = None) -> List[str]:
     base, _ = _im_base()
     depth = "8" if output_8bit else "16"
     png_prefix = "PNG24:" if output_8bit else "PNG64:"
     return (base + [str(intermediate), "-colorspace", "sRGB", "-depth", depth]
+            + (resize_args or [])
             + _tone_args(recipe)
             + _orton_args(recipe)
             + [f"{png_prefix}{final_png}"])
 
+
 def build_im_preview_command(intermediate: Path, preview_jpg: Path,
-                              recipe: Dict[str, Any]) -> List[str]:
+                              recipe: Dict[str, Any],
+                              resize_args: Optional[List[str]] = None) -> List[str]:
     base, _ = _im_base()
     return (base + [str(intermediate), "-colorspace", "sRGB", "-depth", "8"]
+            + (resize_args or [])
             + _tone_args(recipe)
             + _orton_args(recipe)
             + ["-define", "jpeg:extent=2000kb", str(preview_jpg)])
@@ -1849,12 +2132,21 @@ def build_im_preview_command(intermediate: Path, preview_jpg: Path,
 
 def render(raw_path: Path, recipe: Dict[str, Any],
            out_dir: Path, keep_intermediate: bool = False,
-           output_8bit: bool = False
+           output_8bit: bool = False,
+           n_preview_mp: Optional[float] = None,
+           x_output_mp: Optional[float] = None,
+           preview_dir: Optional[Path] = None,
            ) -> Dict[str, Any]:
     """
-    Full pipeline: RT → TIFF → PNG64 + JPEG preview.
-    Returns a dict with paths, commands, intermediate_verify.
-    Raises on hard failure.
+    Full pipeline: RT -> TIFF -> PNG64 + JPEG preview, then post-render
+    XMP backup to select_dir.
+
+    n_preview_mp: target megapixels for the JPEG preview. Floor 1.0.
+                  Default 1.0 if None. Silently clamped to source dims.
+    x_output_mp:  target megapixels for the final PNG. Floor 1.0.
+                  Default None = source size. Silently clamped to source dims.
+    preview_dir:  destination for the post-render XMP backup. Defaults to
+                  raw_path.parent when None.
     """
     rt = which_any(["rawtherapee-cli"])
     if not rt:
@@ -1871,31 +2163,55 @@ def render(raw_path: Path, recipe: Dict[str, Any],
 
     write_pp3(recipe, pp3_path, camera_ext=raw_path.suffix.lower())
 
-    # RawTherapee
     rt_bit_depth = "-b8" if output_8bit else "-b16"
     rt_cmd = [rt, "-o", str(intermediate.absolute()),
-               "-p", str(pp3_path.absolute()),
-               "-t", rt_bit_depth, "-Y", "-c", str(raw_path.absolute())]
+              "-p", str(pp3_path.absolute()),
+              "-t", rt_bit_depth, "-Y", "-c", str(raw_path.absolute())]
     run(rt_cmd, check=True)
     if not intermediate.exists():
         raise RuntimeError(f"RT did not create intermediate TIFF: {intermediate}")
 
-    # Sanity-check the intermediate before passing to IM
     iv = verify_intermediate(intermediate)
     if not iv["ok"]:
         raise RuntimeError(f"Intermediate TIFF failed verification: {iv['note']}")
 
-    # ImageMagick — PNG64
-    im_cmd = build_im_command(intermediate, final_png, recipe, output_8bit=output_8bit)
+    source_dims = _identify_dims(intermediate)
+
+    png_resize = _resize_args_for_mp(source_dims, x_output_mp)
+    im_cmd = build_im_command(intermediate, final_png, recipe,
+                              output_8bit=output_8bit, resize_args=png_resize)
     run(im_cmd, check=True)
     if not final_png.exists():
         raise RuntimeError(f"IM did not create final PNG: {final_png}")
 
-    # ImageMagick — JPEG preview
-    prev_cmd = build_im_preview_command(intermediate, preview_jpg, recipe)
+    preview_mp = DEFAULT_PREVIEW_MP if n_preview_mp is None else n_preview_mp
+    prev_resize = _resize_args_for_mp(source_dims, preview_mp)
+    prev_cmd = build_im_preview_command(intermediate, preview_jpg, recipe,
+                                         resize_args=prev_resize)
     run(prev_cmd, check=True)
 
-    # Cleanup intermediate unless explicitly kept
+    # Post-render proof image into select/. The SEQ marker _backup.bak in
+    # raws/ from the earlier write_xmp() call is the only file SEQ needs.
+    # Here we land a glanceable PNG next to the original preview so the
+    # operator's file-browser thumbnail shows what edits were applied.
+    # The filename suffix is LOW / MID / HIGH, picked from the recipe's
+    # normalised edit weight; see proof_image.proof_bucket().
+    select_dir = Path(preview_dir) if preview_dir is not None else raw_path.parent
+    cand_preview = select_dir / f"{stem}.jpg"
+    if not cand_preview.exists():
+        cand_preview = select_dir / f"{stem}.png"
+    try:
+        import proof_image as _proof_image
+        post_bak = _proof_image.build_proof_image(
+            recipe=recipe,
+            source_select_jpg=cand_preview if cand_preview.exists() else None,
+            out_dir=select_dir,
+            stem=stem,
+            preview_for_histogram=preview_jpg if preview_jpg.exists() else None,
+        )
+    except Exception as exc:
+        post_bak = {"status": "error", "error": f"proof skipped: {exc}"}
+
     if not keep_intermediate and intermediate.exists():
         try:
             intermediate.unlink()
@@ -1910,7 +2226,11 @@ def render(raw_path: Path, recipe: Dict[str, Any],
         "rt_cmd":              rt_cmd,
         "im_cmd":              im_cmd,
         "intermediate_verify": iv,
-        "render_depth": "8bit" if output_8bit else "16bit",
+        "render_depth":        "8bit" if output_8bit else "16bit",
+        "source_dims":         source_dims,
+        "preview_mp_target":   preview_mp,
+        "x_output_mp_target":  x_output_mp,
+        "proof_image":         post_bak,
     }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -2031,6 +2351,27 @@ def build_response(
 # Core process function
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _strip_size_flag(edit_text: str, flag: str
+                     ) -> Tuple[str, Optional[float]]:
+    """Strip `<flag> <N>` from edit_text and return (clean_text, value).
+    Accepts colon/equals/whitespace separators. Floor 1.0; bare or malformed
+    matches yield no value but are still stripped."""
+    pattern = re.compile(rf"\b{re.escape(flag)}[:\s=_-]+([0-9]+(?:\.[0-9]+)?)\b",
+                         re.IGNORECASE)
+    m = pattern.search(edit_text)
+    value: Optional[float] = None
+    if m:
+        try:
+            value = max(1.0, float(m.group(1)))
+        except ValueError:
+            value = None
+        edit_text = (edit_text[:m.start()] + " " + edit_text[m.end():])
+    # Also strip bare flag token left behind
+    edit_text = re.sub(rf"\b{re.escape(flag)}\b", " ", edit_text, flags=re.IGNORECASE)
+    edit_text = " ".join(edit_text.split())
+    return edit_text, value
+
+
 def process_one(edit_text: str,
                 raw_dir:     Path,
                 preview_dir: Path,
@@ -2038,24 +2379,24 @@ def process_one(edit_text: str,
                 dry_run:     bool = False,
                 keep_intermediate: bool = False,
                 output_8bit: bool = False,
+                n_preview_mp: Optional[float] = None,
+                x_output_mp:  Optional[float] = None,
                 ) -> Tuple[int, Dict[str, Any]]:
 
-    # Scan and strip inline 8bit/8b flags and overwrite flags
+    # Strip operator flags from the prompt before grammar parsing.
+    # These do not surface to the model; they live in the edit-prompt syntax
+    # as operator overrides and are CLI-replayable.
+    edit_text, n_from_prompt = _strip_size_flag(edit_text, "n_preview")
+    edit_text, x_from_prompt = _strip_size_flag(edit_text, "x_output")
+    if n_from_prompt is not None:
+        n_preview_mp = n_from_prompt
+    if x_from_prompt is not None:
+        x_output_mp = x_from_prompt
     prompt_lower = edit_text.lower()
-    
-    # 8-bit support: 8bit, 8-bit, eightbit, eight bit, 8b
-    bit_pat = r"(?<!\w)(?:8[-_\s]*bit|eight[-_\s]*bit|8b)(?!\w)"
-    if re.search(bit_pat, prompt_lower):
-        if not re.search(r"(?<!\w)(?:8[-_\s]*bit|eight[-_\s]*bit|8b)[:\s_-]+disable\b", prompt_lower):
-            output_8bit = True
-        # Strip from edit_text
-        clean_text = edit_text
-        for flag in [r"(?<!\w)(?:8[-_\s]*bit|eight[-_\s]*bit|8b)[:\s_-]+enable\b",
-                     r"(?<!\w)(?:8[-_\s]*bit|eight[-_\s]*bit|8b)[:\s_-]+disable\b",
-                     r"(?<!\w)(?:8[-_\s]*bit|eight[-_\s]*bit|8b)(?!\w)"]:
-            clean_text = re.sub(flag, "", clean_text, flags=re.I)
-        edit_text = " ".join(clean_text.split())
-        prompt_lower = edit_text.lower()
+
+    # 8-bit / 8full / 8inter are now handled as proper control aliases
+    # by parse_edit_text. No regex stripping needed — the parser resolves
+    # them and the recipe flags are extracted after compilation.
 
     # Overwrite support: overwrite, overwrite enable, overwrite:enable, etc.
     if re.search(r"\boverwrite\b", prompt_lower):
@@ -2082,13 +2423,38 @@ def process_one(edit_text: str,
             print(f"WARNING baseline_verify: {baseline_verify['note']}",
                   file=sys.stderr)
 
-    # ── Stats from select JPEG (luma classification for exposure compile) ────
-    pre_stats = identify_stats(preview_path) if preview_path else {}
+    # Luma stats from the select JPEG drive the exposure compiler. With no
+    # preview present, fall back to a neutral 43% mean instead of {} (which
+    # the compiler would read as 0% and treat as "very dark", silently
+    # injecting +0.60 EV). The server uses the same fallback so CLI and MCP
+    # paths emit byte-identical PP3s for the same prompt.
+    _FALLBACK_PRE_STATS = {"mean_quantum": 28000.0, "stddev_quantum": 12000.0,
+                            "min_quantum": 0.0, "max_quantum": 65535.0}
+    pre_stats = (identify_stats(preview_path) if preview_path
+                 else _FALLBACK_PRE_STATS)
 
     # ── Compile recipe ───────────────────────────────────────────────────────
     recipe = compile_params_to_recipe(
         parsed.params, pre_stats, raw_path, parsed.raw_text)
     recipe["unclamped_params"] = dict(parsed.raw_params)
+
+    # ── Resolve 8-bit output controls from parsed params ─────────────────────
+    # output_8bit: 8-bit TIFF intermediate + 8-bit PNG output
+    # output_8full: 8-bit output at full resolution (no resize)
+    # output_8inter: 8-bit intermediate TIFF, keep intermediate file
+    # These are in parsed.params (from the control parser) but NOT in recipe
+    # (compile_params_to_recipe doesn't copy them — they're pipeline flags).
+    _recipe_8bit = bool(parsed.params.get("output_8bit", False))
+    _recipe_8full = bool(parsed.params.get("output_8full", False))
+    _recipe_8inter = bool(parsed.params.get("output_8inter", False))
+    if _recipe_8full:
+        _recipe_8bit = True  # 8full implies 8bit
+        n_preview_mp = None  # disable resize
+        x_output_mp = None
+    if _recipe_8inter:
+        _recipe_8bit = True  # 8inter implies 8bit
+        keep_intermediate = True
+    output_8bit = output_8bit or _recipe_8bit
 
     # ── XMP backup sidecar: independent from PP3/render. Missing template is
     # a silent skip; successful writes are surfaced to the model.
@@ -2123,7 +2489,10 @@ def process_one(edit_text: str,
         ki = parsed.keep_intermediate or keep_intermediate
         render_result = render(raw_path, recipe, out_dir,
                                keep_intermediate=ki,
-                               output_8bit=output_8bit)
+                               output_8bit=output_8bit,
+                               n_preview_mp=n_preview_mp,
+                               x_output_mp=x_output_mp,
+                               preview_dir=preview_dir)
     except Exception as e:
         status = "error"
         error  = str(e)
@@ -2202,6 +2571,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     help="keep intermediate TIFF after render")
     ap.add_argument("--8bit", "--eight-bit", dest="output_8bit", action="store_true",
                     help="8-bit TIFF intermediate and 8-bit PNG output")
+    ap.add_argument("--n-preview", dest="n_preview_mp", type=float, default=None,
+                    help="JPEG preview target megapixels. Default 1.0. "
+                         "Floor 1.0; silently clamps to source size if larger.")
+    ap.add_argument("--x-output", dest="x_output_mp", type=float, default=None,
+                    help="Final PNG target megapixels. Default = source size. "
+                         "Floor 1.0; silently clamps to source size if larger. "
+                         "Stacks with --8bit.")
     ap.add_argument("--list-controls", action="store_true")
     ap.add_argument("--check-deps",    action="store_true")
     ap.add_argument("--extract-preview", metavar="RAW",
@@ -2261,6 +2637,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         dry_run=ns.dry_run,
         keep_intermediate=ns.keep_intermediate,
         output_8bit=ns.output_8bit,
+        n_preview_mp=ns.n_preview_mp,
+        x_output_mp=ns.x_output_mp,
     )
     print(json.dumps(result, indent=2, sort_keys=True))
     return rc

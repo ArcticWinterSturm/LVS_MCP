@@ -8,6 +8,11 @@ import os
 import sys
 from pathlib import Path
 
+from site_bridge import bridge_user_site
+
+# Ensure uvx-launched Python can see user-site packages
+bridge_user_site()
+
 from mask_common import (
     DEFAULT_API_URL, DEFAULT_HUMAN_LIMIT, DEFAULT_MCP_LIMIT, DEFAULT_MODEL,
     allocate_job, base_dir_from, collect_unreported_completed, is_seq_token,
