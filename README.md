@@ -12,6 +12,9 @@ LUTs, no full .arw 120 megabyte file round-trip for the edit itself.
 > is a "throw images at it and tell me what happened" release. Bugs, weird casts,
 > and "this worked great for my kind of work" reports are all useful and appreciated!
 
+> [!NOTE]
+> Experimental branch has different colour handling, wider camera compatibility and path hardening of MCP server at expense of slighly slower rendering. Feel free to use both, see which one you prefer!
+
 This release ships as **two connected tracks**:
 
 - **Batonpass** for global edits.
@@ -197,11 +200,12 @@ end-to-end photo workflow that keeps a human in creative control at every step:
 |Stage|Agentic|MCP|
 |-|-|-|
 |Ingest|SDHopper / Batchline *(released)*|—|
-|Culling assist|Aesthetic-Darwinism|—|
-|**Global edit**|As-You-See-Fit|**Batonpass** *(this repo)*|
-|Mask builder|Sperpero|**Rifinire** *(this repo)*|
-|Mask gallery|Eidolon|—|
-|Final mask application|Sprezzatura|Linea Maestra|
+|Culling assist|Aesthetic-Darwinism *(released)*|—|
+|**Global edit**|As-You-See-Fit *(released)*|**Batonpass** *(released)*|
+|Mask builder|Sperpero *(released)*|**Rifinire** *(released)*|
+|Mask gallery|Eidolon *(released)*|—|
+|Final mask application|Sprezzatura *(released)*|Linea Maestra|
+|Mystery module|—|Needs Mythos-class model *(Very Unreleased)*|
 
 LVS Passive (the Gemini web archiver companion) is a separate, optional helper —
 not part of this pipeline.
